@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เข้าสู่ระบบ | InfoCOPS ศูนย์ข้อมูลหน่วยเภสัชมะเร็งวิทยาคลินิก</title>
-    <link rel="stylesheet" href="{{ asset('css/infocops.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/infocops.css') }}?v={{ filemtime(public_path('css/infocops.css')) }}">
 </head>
 <body>
     <div class="login-shell">
@@ -12,10 +12,10 @@
             <!-- Login Form Card -->
             <div class="login-card">
                 <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
-                    <div class="brand-mark" style="background:var(--primary); color:#fff; border:none;">Rx</div>
+                    <img src="{{ asset('images/hospital-logo.jpg') }}?v={{ filemtime(public_path('images/hospital-logo.jpg')) }}" alt="ตราโรงพยาบาลสวรรค์ประชารักษ์" class="brand-logo" style="width:68px; height:68px; border:1px solid var(--border);">
                     <div>
                         <div style="font-size:20px; font-weight:800; color:var(--text); line-height:1.2;">InfoCOPS</div>
-                        <div style="font-size:13px; color:var(--text-secondary);">ศูนย์ข้อมูลข่าวสารหน่วยเภสัชมะเร็งวิทยาคลินิก</div>
+                        <div style="font-size:13px; color:var(--text-secondary);">ศูนย์ข้อมูลข่าวสารหน่วยเภสัชมะเร็งวิทยาคลินิก &middot; รพ.สวรรค์ประชารักษ์</div>
                     </div>
                 </div>
 

@@ -43,6 +43,26 @@ html, body {
     -webkit-font-smoothing: antialiased;
 }
 
+body {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url('../images/pills-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0.2;
+    pointer-events: none;
+    z-index: 0;
+}
+
 a {
     color: var(--primary);
     text-decoration: none;
@@ -63,14 +83,30 @@ a:hover {
     position: sticky;
     top: 0;
     z-index: 40;
-    box-shadow: 0 2px 10px rgba(13, 79, 75, 0.18);
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(13, 79, 75, 0.22);
+}
+
+.topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('../images/hospital-header-bg.jpg');
+    background-size: cover;
+    background-position: center 58%;
+    background-repeat: no-repeat;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
 }
 
 .topbar-inner {
+    position: relative;
+    z-index: 1;
     max-width: 1320px;
     margin: 0 auto;
-    padding: 0 20px;
-    min-height: 66px;
+    padding: 6px 20px;
+    min-height: 82px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -81,13 +117,24 @@ a:hover {
 .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     color: #fff;
-    padding: 8px 0;
+    padding: 6px 0;
 }
 
 .brand:hover {
     color: #fff;
+}
+
+.brand-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    padding: 2px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+    flex-shrink: 0;
 }
 
 .brand-mark {
@@ -109,12 +156,14 @@ a:hover {
     font-size: 17px;
     font-weight: 700;
     line-height: 1.2;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
 .brand-sub {
     font-size: 12px;
-    opacity: 0.86;
+    opacity: 0.92;
     line-height: 1.2;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 .nav-links {
@@ -148,11 +197,19 @@ a:hover {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
 }
 
-/* Main Container */
+/* Main Container (Working Frame over 20% opacity pill background) */
 .container {
+    position: relative;
+    z-index: 1;
+    width: calc(100% - 32px);
     max-width: 1320px;
-    margin: 0 auto;
-    padding: 24px 20px 56px;
+    margin: 20px auto 36px;
+    padding: 26px 26px 40px;
+    background: rgba(248, 250, 252, 0.96);
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    flex: 1;
 }
 
 /* Page Header */
@@ -872,17 +929,19 @@ a:hover {
 
 /* Footer */
 .footer {
+    position: relative;
+    z-index: 1;
     border-top: 1px solid var(--border);
     padding: 18px 20px;
     text-align: center;
     font-size: 12.5px;
     color: var(--text-muted);
-    background: #fff;
+    background: rgba(255, 255, 255, 0.96);
 }
 
 /* Print Styles for Clinical Patient Summary */
 @media print {
-    .topbar, .no-print, .footer, .modal-backdrop {
+    body::before, .topbar, .no-print, .footer, .modal-backdrop {
         display: none !important;
     }
     body {
@@ -890,8 +949,14 @@ a:hover {
         font-size: 13px;
     }
     .container {
+        width: 100%;
         max-width: 100%;
+        margin: 0;
         padding: 0;
+        background: #fff;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
     }
     .card {
         box-shadow: none;
@@ -954,12 +1019,14 @@ a:hover {
 }
 
 .login-shell {
+    position: relative;
+    z-index: 1;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 28px 18px;
-    background: linear-gradient(150deg, #0d4f4b 0%, #0f766e 40%, #e6f4f1 40.2%, #f3f6f9 100%);
+    background: linear-gradient(150deg, rgba(13, 79, 75, 0.78) 0%, rgba(15, 118, 110, 0.72) 40%, rgba(243, 246, 249, 0.15) 40.2%, rgba(243, 246, 249, 0.15) 100%);
 }
 
 .login-grid {
@@ -972,6 +1039,12 @@ a:hover {
 }
 
 @media (max-width: 840px) {
+    .container {
+        width: calc(100% - 16px);
+        margin: 12px auto 24px;
+        padding: 16px 14px 28px;
+        border-radius: 12px;
+    }
     .login-grid {
         grid-template-columns: 1fr;
     }

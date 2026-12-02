@@ -316,6 +316,31 @@ class DrugApprovalRequest extends Model
             ->isNotEmpty();
     }
 
+    public function isSelfRequestByPhysician(User $user, ?string $committeeType = null): bool
+    {
+        $effectiveType = $committeeType ?: $user->effectiveCommitteeType();
+        $isPhysicianReviewer = $user->role === User::ROLE_PHYSICIAN_COMMITTEE
+            || $effectiveType === User::COMMITTEE_PHYSICIAN;
+
+        if (! $isPhysicianReviewer) {
+            return false;
+        }
+
+        if ((int) $this->requested_by_user_id === (int) $user->id) {
+            return true;
+        }
+
+        if (
+            filled($user->license_number)
+            && filled($this->physician_license_no)
+            && mb_strtolower(trim($user->license_number)) === mb_strtolower(trim($this->physician_license_no))
+        ) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function isPrintableForProcurementAndExecutive(): bool
     {
         return in_array($this->status, [

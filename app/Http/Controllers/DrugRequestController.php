@@ -46,12 +46,17 @@ class DrugRequestController extends Controller
 
         $myPendingReviewsCount = 0;
         if ($user->canReviewDrugRequest()) {
-            $myPendingReviewsCount = DrugApprovalRequest::where('status', DrugApprovalRequest::STATUS_PENDING_COMMITTEE)
+            $myPendingReviewsQuery = DrugApprovalRequest::where('status', DrugApprovalRequest::STATUS_PENDING_COMMITTEE)
                 ->whereDoesntHave('committeeReviews', function ($q) use ($user) {
                     $q->where('reviewer_user_id', $user->id)
                         ->whereColumn('drug_request_committee_reviews.review_round', 'drug_approval_requests.review_round');
-                })
-                ->count();
+                });
+
+            if ($user->role === User::ROLE_PHYSICIAN_COMMITTEE) {
+                $this->excludePhysicianSelfRequests($myPendingReviewsQuery, $user);
+            }
+
+            $myPendingReviewsCount = $myPendingReviewsQuery->count();
         }
 
         return view('drug-requests.index', compact('requests', 'stats', 'myPendingReviewsCount'));
@@ -194,11 +199,14 @@ class DrugRequestController extends Controller
                 DrugApprovalRequest::STATUS_REVISION_REQUESTED,
             ], true));
 
+        $isSelfPhysicianRequest = $drugRequest->isSelfRequestByPhysician($user);
+
         return view('drug-requests.show', compact(
             'drugRequest',
             'currentRoundReviews',
             'hasReviewedCurrentRound',
-            'canEdit'
+            'canEdit',
+            'isSelfPhysicianRequest'
         ));
     }
 
@@ -342,6 +350,13 @@ class DrugRequestController extends Controller
         }
 
         $user = $request->user();
+
+        abort_if(
+            $drugRequest->isSelfRequestByPhysician($user),
+            403,
+            'แพทย์ผู้ยื่นคำขออนุมัติใช้ยาไม่สามารถเป็นผู้อนุมัติคำขอของตนเองได้ กรุณาให้แพทย์กรรมการท่านอื่นเป็นผู้พิจารณา'
+        );
+
         $alreadyReviewed = DrugRequestCommitteeReview::where('drug_approval_request_id', $drugRequest->id)
             ->where('reviewer_user_id', $user->id)
             ->where('review_round', $drugRequest->review_round)
@@ -369,6 +384,12 @@ class DrugRequestController extends Controller
                 ->withInput()
                 ->with('error', 'กรุณาระบุฝ่ายของกรรมการ (กรรมการฝ่ายแพทย์ หรือ กรรมการฝ่ายเภสัชกร) ก่อนลงมติ');
         }
+
+        abort_if(
+            $drugRequest->isSelfRequestByPhysician($user, $reviewerCommitteeType),
+            403,
+            'แพทย์ผู้ยื่นคำขออนุมัติใช้ยาไม่สามารถเป็นผู้อนุมัติคำขอของตนเองได้ กรุณาให้แพทย์กรรมการท่านอื่นเป็นผู้พิจารณา'
+        );
 
         $isDataComplete = $request->boolean('is_data_complete');
         $isCpgCompliant = $request->boolean('is_cpg_compliant');
@@ -626,15 +647,33 @@ class DrugRequestController extends Controller
         if ($request->input('scope') === 'mine') {
             $query->where('requested_by_user_id', $request->user()->id);
         } elseif ($request->input('scope') === 'my_review') {
-            $userId = $request->user()->id;
+            $user = $request->user();
+            $userId = $user->id;
             $query->where('status', DrugApprovalRequest::STATUS_PENDING_COMMITTEE)
                 ->whereDoesntHave('committeeReviews', function ($q) use ($userId) {
                     $q->where('reviewer_user_id', $userId)
                         ->whereColumn('drug_request_committee_reviews.review_round', 'drug_approval_requests.review_round');
                 });
+
+            if ($user->role === User::ROLE_PHYSICIAN_COMMITTEE) {
+                $this->excludePhysicianSelfRequests($query, $user);
+            }
         }
 
         return $query;
+    }
+
+    private function excludePhysicianSelfRequests($query, User $user): void
+    {
+        $query->where('requested_by_user_id', '!=', $user->id);
+
+        if (filled($user->license_number)) {
+            $license = trim($user->license_number);
+            $query->where(function ($q) use ($license) {
+                $q->whereNull('physician_license_no')
+                    ->orWhere('physician_license_no', '!=', $license);
+            });
+        }
     }
 
     private function authorizeEdit(User $user, DrugApprovalRequest $drugRequest): void

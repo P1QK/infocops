@@ -87,6 +87,18 @@
 
             <!-- Committee Review Form (Physician/Committee, Pharmacist/Committee, Admin, Superadmin) -->
             @if (auth()->user()->canReviewDrugRequest() && $drugRequest->status === \App\Models\DrugApprovalRequest::STATUS_PENDING_COMMITTEE && !$hasReviewedCurrentRound)
+                @if ($isSelfPhysicianRequest)
+                    <div class="card" style="border-top:4px solid #dc2626;">
+                        <div class="card-header">
+                            <h2 class="card-title">จำกัดสิทธิ์การลงมติของแพทย์ผู้ขอใช้ยา</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-danger" style="margin:0;">
+                                <span><strong>ไม่สามารถอนุมัติคำขอของตนเองได้:</strong> แพทย์ผู้ยื่นคำขออนุมัติใช้ยาไม่สามารถเป็นกรรมการผู้อนุมัติในคำขอเดียวกันได้ กรุณารอแพทย์กรรมการท่านอื่นและเภสัชกรกรรมการลงมติ</span>
+                            </div>
+                        </div>
+                    </div>
+                @else
                 <div class="card" style="border-top:4px solid #d97706;">
                     <div class="card-header">
                         <h2 class="card-title">บันทึกผลการตรวจสอบของคณะกรรมการ</h2>
@@ -133,6 +145,7 @@
                         </form>
                     </div>
                 </div>
+                @endif
             @endif
 
             <!-- Pharmacist Print & Dispatch Panel -->

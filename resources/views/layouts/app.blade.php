@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'ศูนย์ข้อมูลข่าวสารหน่วยเภสัชมะเร็งวิทยาคลินิก') | InfoCOPS</title>
-    <link rel="stylesheet" href="{{ asset('css/infocops.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/infocops.css') }}?v={{ filemtime(public_path('css/infocops.css')) }}">
 </head>
 <body>
     <header class="topbar">
         <div class="topbar-inner">
             <a href="{{ route('dashboard') }}" class="brand">
-                <div class="brand-mark">Rx</div>
+                <img src="{{ asset('images/hospital-logo.jpg') }}?v={{ filemtime(public_path('images/hospital-logo.jpg')) }}" alt="ตราโรงพยาบาลสวรรค์ประชารักษ์" class="brand-logo">
                 <div>
                     <div class="brand-title">InfoCOPS</div>
-                    <div class="brand-sub">ศูนย์ข้อมูลหน่วยเภสัชมะเร็งวิทยาคลินิก</div>
+                    <div class="brand-sub">ศูนย์ข้อมูลหน่วยเภสัชมะเร็งวิทยาคลินิก &middot; รพ.สวรรค์ประชารักษ์</div>
                 </div>
             </a>
 

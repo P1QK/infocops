@@ -11,6 +11,14 @@ use Illuminate\View\View;
 
 class HighCostDrugController extends Controller
 {
+    public const PER_PAGE_OPTIONS = [
+        '15' => '15 รายการ/หน้า',
+        '25' => '25 รายการ/หน้า',
+        '50' => '50 รายการ/หน้า',
+        '100' => '100 รายการ/หน้า',
+        'all' => 'แสดงทั้งหมด',
+    ];
+
     public function index(Request $request): View
     {
         $query = HighCostDrug::query()->withCount('requests');
@@ -33,14 +41,27 @@ class HighCostDrugController extends Controller
             $query->where('is_w34_listed', $request->input('w34') === '1');
         }
 
+        $perPageInput = (string) $request->input('per_page', '15');
+        if (! array_key_exists($perPageInput, self::PER_PAGE_OPTIONS)) {
+            $perPageInput = '15';
+        }
+
+        $perPageCount = $perPageInput === 'all'
+            ? max(1, (clone $query)->count())
+            : (int) $perPageInput;
+
         $drugs = $query
             ->orderByDesc('is_active')
             ->orderBy('clinical_group')
             ->orderBy('generic_name')
-            ->paginate(15)
+            ->paginate($perPageCount)
             ->withQueryString();
 
-        return view('high-cost-drugs.index', compact('drugs'));
+        return view('high-cost-drugs.index', [
+            'drugs' => $drugs,
+            'perPage' => $perPageInput,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
+        ]);
     }
 
     public function create(): View

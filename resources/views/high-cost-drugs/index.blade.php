@@ -41,10 +41,18 @@
                         <option value="0" @selected(request('w34') === '0')>ไม่มีใน ว.34 (เบิกจ่ายตรง)</option>
                     </select>
                 </div>
+                <div class="filter-group" style="max-width:165px;">
+                    <label for="per_page">แสดงต่อหน้า</label>
+                    <select id="per_page" name="per_page" class="form-control" onchange="this.form.submit()">
+                        @foreach ($perPageOptions as $optKey => $optLabel)
+                            <option value="{{ $optKey }}" @selected((string) $perPage === (string) $optKey)>{{ $optLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="action-group">
                     <button type="submit" class="btn btn-primary">กรองข้อมูล</button>
                     @if (request()->hasAny(['q', 'clinical_group', 'w34']))
-                        <a href="{{ route('high-cost-drugs.index') }}" class="btn btn-secondary">ล้างค่า</a>
+                        <a href="{{ route('high-cost-drugs.index', ['per_page' => $perPage]) }}" class="btn btn-secondary">ล้างค่า</a>
                     @endif
                 </div>
             </form>
