@@ -30,7 +30,7 @@ class InfoCopsFeatureTest extends TestCase
 
     public function test_login_by_username_and_inactive_user_blocked(): void
     {
-        $active = $this->makeUser(User::ROLE_PHARMACIST, ['username' => 'phar_login']);
+        $active = $this->makeUser(User::ROLE_PHARMACIST_COMMITTEE, ['username' => 'phar_login']);
         $inactive = $this->makeUser(User::ROLE_PHAR_ASSIST, ['username' => 'assist_off', 'is_active' => false]);
 
         $this->post(route('login.submit'), [
@@ -221,12 +221,12 @@ class InfoCopsFeatureTest extends TestCase
         $this->get(route('users.index'))->assertOk();
         $this->get(route('users.create'))->assertOk();
 
-        // Create new Pharmacist user
+        // Create new Pharmacist / Committee user (auto-assigned pharmacist committee_type)
         $this->post(route('users.store'), [
             'name' => 'ภญ.ใหม่ ทดสอบ',
             'username' => 'new_phar',
             'email' => 'new_phar@infocops.local',
-            'role' => User::ROLE_PHARMACIST,
+            'role' => User::ROLE_PHARMACIST_COMMITTEE,
             'position' => 'เภสัชกรปฏิบัติการ',
             'is_active' => true,
             'password' => 'secret123',
@@ -234,7 +234,8 @@ class InfoCopsFeatureTest extends TestCase
         ])->assertRedirect(route('users.index'));
 
         $created = User::where('username', 'new_phar')->firstOrFail();
-        $this->assertSame(User::ROLE_PHARMACIST, $created->role);
+        $this->assertSame(User::ROLE_PHARMACIST_COMMITTEE, $created->role);
+        $this->assertSame(User::COMMITTEE_PHARMACIST, $created->committee_type);
 
         // Update user role to Phar Assist
         $this->put(route('users.update', $created), [
@@ -246,6 +247,19 @@ class InfoCopsFeatureTest extends TestCase
             'is_active' => true,
         ])->assertRedirect(route('users.index'));
         $this->assertSame(User::ROLE_PHAR_ASSIST, $created->fresh()->role);
+        $this->assertNull($created->fresh()->committee_type);
+
+        // Executive role is no longer allowed
+        $this->assertArrayNotHasKey('executive', User::ROLES);
+        $this->post(route('users.store'), [
+            'name' => 'Test Exec',
+            'username' => 'exec_invalid',
+            'email' => 'exec_invalid@infocops.local',
+            'role' => 'executive',
+            'is_active' => true,
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertSessionHasErrors('role');
 
         // Superadmin cannot delete own account
         $this->delete(route('users.destroy', $superadmin))
@@ -295,7 +309,12 @@ class InfoCopsFeatureTest extends TestCase
             'file_size' => 61440,
         ]);
 
-        foreach ([User::ROLE_PHARMACIST, User::ROLE_PHAR_ASSIST] as $role) {
+        foreach ([
+            User::ROLE_PHYSICIAN,
+            User::ROLE_PHYSICIAN_COMMITTEE,
+            User::ROLE_PHARMACIST_COMMITTEE,
+            User::ROLE_PHAR_ASSIST,
+        ] as $role) {
             $staff = $this->makeUser($role);
             $this->actingAs($staff);
 

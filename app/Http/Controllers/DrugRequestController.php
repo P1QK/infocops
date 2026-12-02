@@ -32,7 +32,7 @@ class DrugRequestController extends Controller
         $stats = [
             'pending_committee' => DrugApprovalRequest::where('status', DrugApprovalRequest::STATUS_PENDING_COMMITTEE)->count(),
             'committee_approved' => DrugApprovalRequest::where('status', DrugApprovalRequest::STATUS_COMMITTEE_APPROVED)->count(),
-            'executive_approved' => DrugApprovalRequest::whereIn('status', [
+            'completed' => DrugApprovalRequest::whereIn('status', [
                 DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED,
                 DrugApprovalRequest::STATUS_COMPLETED,
             ])->count(),
@@ -363,7 +363,7 @@ class DrugRequestController extends Controller
             'decision.required' => 'กรุณาเลือกผลการพิจารณาของกรรมการ',
         ]);
 
-        $reviewerCommitteeType = $user->committee_type ?: ($validated['reviewer_committee_type'] ?? null);
+        $reviewerCommitteeType = $user->effectiveCommitteeType() ?: ($validated['reviewer_committee_type'] ?? null);
         if (! $reviewerCommitteeType) {
             return back()
                 ->withInput()
@@ -435,47 +435,6 @@ class DrugRequestController extends Controller
         return redirect()
             ->route('drug-requests.show', $drugRequest)
             ->with('success', 'บันทึกผลการตรวจสอบของคณะกรรมการเรียบร้อยแล้ว');
-    }
-
-    public function submitExecutiveDecision(Request $request, DrugApprovalRequest $drugRequest): RedirectResponse
-    {
-        if (! in_array($drugRequest->status, [
-            DrugApprovalRequest::STATUS_COMMITTEE_APPROVED,
-            DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED,
-        ], true)) {
-            return redirect()
-                ->route('drug-requests.show', $drugRequest)
-                ->with('error', 'คำขอต้องผ่านการตรวจสอบของคณะกรรมการก่อนจึงจะเสนอผู้บริหารพิจารณาได้');
-        }
-
-        $validated = $request->validate([
-            'executive_decision_type' => ['required', Rule::in(array_keys(DrugApprovalRequest::EXECUTIVE_DECISIONS))],
-            'executive_comment' => ['nullable', 'string', 'max:2000'],
-        ], [
-            'executive_decision_type.required' => 'กรุณาเลือกผลการพิจารณาของผู้บริหาร',
-        ]);
-
-        if (in_array($validated['executive_decision_type'], ['approved_other', 'rejected'], true) && trim((string) ($validated['executive_comment'] ?? '')) === '') {
-            return back()
-                ->withInput()
-                ->with('error', 'กรุณาระบุรายละเอียดเพิ่มเติมในช่องหมายเหตุของผู้บริหาร');
-        }
-
-        $newStatus = $validated['executive_decision_type'] === 'rejected'
-            ? DrugApprovalRequest::STATUS_REJECTED
-            : DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED;
-
-        $drugRequest->update([
-            'executive_user_id' => $request->user()->id,
-            'executive_decision_type' => $validated['executive_decision_type'],
-            'executive_comment' => $validated['executive_comment'] ?? null,
-            'executive_decided_at' => now(),
-            'status' => $newStatus,
-        ]);
-
-        return redirect()
-            ->route('drug-requests.show', $drugRequest)
-            ->with('success', 'บันทึกผลการอนุมัติออนไลน์ของผู้บริหารเรียบร้อยแล้ว');
     }
 
     public function markDispatched(Request $request, DrugApprovalRequest $drugRequest): RedirectResponse
@@ -590,7 +549,6 @@ class DrugRequestController extends Controller
                 'เลข ว.',
                 'สถานะคำขอ',
                 'กรรมการอนุมัติ (ราย)',
-                'ผู้บริหารอนุมัติออนไลน์',
                 'ส่งฝ่ายจัดซื้อเมื่อ',
                 'ลงนามลายลักษณ์อักษรเมื่อ',
             ]);
@@ -626,7 +584,6 @@ class DrugRequestController extends Controller
                     $r->physician_license_no ?? '',
                     $r->status_label,
                     $r->current_approval_count.'/'.$r->required_committee_approvals,
-                    $r->executive?->name ?? '',
                     optional($r->sent_to_procurement_at)->format('Y-m-d H:i') ?? '',
                     optional($r->wet_signature_completed_at)->format('Y-m-d H:i') ?? '',
                 ]);

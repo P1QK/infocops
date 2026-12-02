@@ -6,7 +6,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">ระบบขออนุมัติใช้ยารักษามะเร็งมูลค่าสูง (Non-OCPA) &amp; DUE</h1>
-            <p class="page-subtitle">แพทย์ส่งใบขอใช้ยาและประวัติยาเดิม (DUE) ออนไลน์ &rarr; คณะกรรมการ (2-3 ราย) ตรวจ CPG/Protocol &rarr; ผู้บริหารอนุมัติออนไลน์ &rarr; เภสัชกรพิมพ์สำเนาส่งจัดซื้อและใบจริงเสนอผู้บริหารลงนาม</p>
+            <p class="page-subtitle">แพทย์ส่งใบขอใช้ยาและประวัติยาเดิม (DUE) ออนไลน์ &rarr; คณะกรรมการ (แพทย์ 1 + เภสัชกร 1) ตรวจ CPG/Protocol &rarr; พิมพ์สำเนาส่งจัดซื้อและใบจริงเสนอผู้บริหารลงนาม</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('high-cost-drugs.index') }}" class="btn btn-secondary">ทะเบียนยา (ว.34)</a>
@@ -30,13 +30,13 @@
             </span>
         </div>
         <div class="kpi-card kpi-blue">
-            <span class="kpi-label">ผ่านกรรมการแล้ว (รอผู้บริหาร/พิมพ์)</span>
+            <span class="kpi-label">ผ่านกรรมการแล้ว (พร้อมพิมพ์เอกสาร)</span>
             <span class="kpi-value tabular">{{ $stats['committee_approved'] }}</span>
-            <span class="kpi-meta">พร้อมพิมพ์สำเนาจัดซื้อและเสนอผู้บริหาร</span>
+            <span class="kpi-meta">พร้อมพิมพ์สำเนาจัดซื้อและใบจริงเสนอผู้บริหาร</span>
         </div>
         <div class="kpi-card">
-            <span class="kpi-label">ผู้บริหารอนุมัติแล้ว / เสร็จสมบูรณ์</span>
-            <span class="kpi-value tabular">{{ $stats['executive_approved'] }}</span>
+            <span class="kpi-label">ลงนามสมบูรณ์แล้ว</span>
+            <span class="kpi-value tabular">{{ $stats['completed'] }}</span>
             <span class="kpi-meta">ส่งกลับแก้ไข {{ $stats['revision_requested'] }} รายการ</span>
         </div>
         <div class="kpi-card kpi-indigo">
@@ -65,11 +65,7 @@
         @endif
         <a href="{{ route('drug-requests.index', ['status' => \App\Models\DrugApprovalRequest::STATUS_COMMITTEE_APPROVED]) }}"
            class="pill {{ request('status') === \App\Models\DrugApprovalRequest::STATUS_COMMITTEE_APPROVED ? 'active' : '' }}">
-            ผ่านกรรมการแล้ว (รอผู้บริหาร/พิมพ์)
-        </a>
-        <a href="{{ route('drug-requests.index', ['status' => \App\Models\DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED]) }}"
-           class="pill {{ request('status') === \App\Models\DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED ? 'active' : '' }}">
-            ผู้บริหารอนุมัติออนไลน์แล้ว
+            ผ่านกรรมการแล้ว (พร้อมพิมพ์)
         </a>
         <a href="{{ route('drug-requests.index', ['status' => \App\Models\DrugApprovalRequest::STATUS_COMPLETED]) }}"
            class="pill {{ request('status') === \App\Models\DrugApprovalRequest::STATUS_COMPLETED ? 'active' : '' }}">

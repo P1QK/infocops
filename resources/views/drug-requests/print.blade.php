@@ -183,7 +183,7 @@
                 <strong>{{ $drugRequest->drug?->drug_code }}</strong>
             </div>
             <div class="header-center">
-                <h1>โรงพยาบาลสวรรค์ประชารักษ์ (Sawanpracharuk Hospital)</h1>
+                <h1>โรงพยาบาลสวรรค์ประชารักษ์ (Sawanpracharak Hospital)</h1>
                 <h2>High Cost Oncology Drug Under Regulation</h2>
                 <p>ใบกำกับการใช้ยาและประเมินการใช้ยา (DUE — Non-OCPA)</p>
             </div>
@@ -348,11 +348,6 @@
 
             <div class="sig-row">
                 <div class="sig-box">
-                    @if ($drugRequest->executive_decided_at)
-                        <div style="font-size:12px; color:#0f766e;">
-                            [อนุมัติออนไลน์โดย {{ $drugRequest->executive?->name }} เมื่อ {{ $drugRequest->executive_decided_at->format('d/m/Y H:i') }}]
-                        </div>
-                    @endif
                     <div style="margin-top:18px;">
                         ลงชื่อ ........................................................................... ผู้บริหารหรือผู้ที่ได้รับมอบหมาย
                         &nbsp;&nbsp; วันที่ ......../......../..........

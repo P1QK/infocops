@@ -63,21 +63,7 @@
                             </div>
                         </div>
                         <div class="role-item">
-                            <strong>3. ผู้บริหารอนุมัติออนไลน์</strong>
-                            @if ($drugRequest->executive_decided_at)
-                                <div class="sub-text">{{ $drugRequest->executive?->name }} &middot; {{ $drugRequest->executive_decided_at->format('d/m/Y H:i') }}</div>
-                                <div style="margin-top:4px; font-weight:600; color:var(--primary-dark);">
-                                    {{ \App\Models\DrugApprovalRequest::EXECUTIVE_DECISIONS[$drugRequest->executive_decision_type] ?? '-' }}
-                                </div>
-                                @if ($drugRequest->executive_comment)
-                                    <div class="sub-text">หมายเหตุ: {{ $drugRequest->executive_comment }}</div>
-                                @endif
-                            @else
-                                <div class="sub-text">รอการพิจารณาจากผู้บริหาร</div>
-                            @endif
-                        </div>
-                        <div class="role-item">
-                            <strong>4. เภสัชกรส่งต่อจัดซื้อ &amp; ลงนามจริง</strong>
+                            <strong>3. พิมพ์เอกสารส่งจัดซื้อ &amp; ลงนามจริง</strong>
                             <div class="sub-text">
                                 สำเนาฝ่ายจัดซื้อ:
                                 @if ($drugRequest->sent_to_procurement_at)
@@ -99,7 +85,7 @@
                 </div>
             </div>
 
-            <!-- Committee Review Form (Committee / Superadmin only) -->
+            <!-- Committee Review Form (Physician/Committee, Pharmacist/Committee, Admin, Superadmin) -->
             @if (auth()->user()->canReviewDrugRequest() && $drugRequest->status === \App\Models\DrugApprovalRequest::STATUS_PENDING_COMMITTEE && !$hasReviewedCurrentRound)
                 <div class="card" style="border-top:4px solid #d97706;">
                     <div class="card-header">
@@ -108,7 +94,7 @@
                     <div class="card-body">
                         <form action="{{ route('drug-requests.committee-review', $drugRequest) }}" method="POST" style="display:flex; flex-direction:column; gap:12px;">
                             @csrf
-                            @if (auth()->user()->committee_type)
+                            @if (auth()->user()->effectiveCommitteeType())
                                 <div class="alert alert-info" style="margin:0; padding:8px 12px;">
                                     <span>ลงมติในฐานะ: <strong>{{ auth()->user()->committee_type_label }}</strong></span>
                                 </div>
@@ -144,36 +130,6 @@
                                           placeholder="ระบุข้อสังเกต (บังคับกรอกกรณีส่งกลับแก้ไขหรือไม่อนุมัติ)">{{ old('comment') }}</textarea>
                             </div>
                             <button type="submit" class="btn btn-primary">ยืนยันลงมติคณะกรรมการ</button>
-                        </form>
-                    </div>
-                </div>
-            @endif
-
-            <!-- Executive Online Approval Form (Executive / Superadmin only) -->
-            @if (auth()->user()->canExecutiveApprove() && in_array($drugRequest->status, [\App\Models\DrugApprovalRequest::STATUS_COMMITTEE_APPROVED, \App\Models\DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED], true))
-                <div class="card" style="border-top:4px solid #0f766e;">
-                    <div class="card-header">
-                        <h2 class="card-title">ผู้บริหารพิจารณาอนุมัติใช้ยาออนไลน์</h2>
-                    </div>
-                    <div class="card-body">
-                        <form action="{{ route('drug-requests.executive-decision', $drugRequest) }}" method="POST" style="display:flex; flex-direction:column; gap:12px;">
-                            @csrf
-                            <div class="form-field">
-                                <label class="form-label">ผลการขออนุมัติใช้ยา (ตรงตามใบกำกับการใช้ยา) <span class="req">*</span></label>
-                                @foreach (\App\Models\DrugApprovalRequest::EXECUTIVE_DECISIONS as $k => $v)
-                                    <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer; font-size:13.5px; margin-bottom:6px;">
-                                        <input type="radio" name="executive_decision_type" value="{{ $k }}" required
-                                               @checked(old('executive_decision_type', $drugRequest->executive_decision_type) === $k) style="margin-top:4px;">
-                                        <span>{{ $v }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
-                            <div class="form-field">
-                                <label class="form-label" for="executive_comment">หมายเหตุ / เงื่อนไขเพิ่มเติมของผู้บริหาร</label>
-                                <textarea id="executive_comment" name="executive_comment" rows="2" class="form-control"
-                                          placeholder="ระบุรายละเอียดเพิ่มเติม (หากเลือก อื่นๆ หรือ ไม่อนุมัติ)">{{ old('executive_comment', $drugRequest->executive_comment) }}</textarea>
-                            </div>
-                            <button type="submit" class="btn btn-primary">บันทึกผลการอนุมัติออนไลน์</button>
                         </form>
                     </div>
                 </div>

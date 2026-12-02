@@ -241,9 +241,8 @@ erDiagram
 | `GET` | `/high-cost-drugs` | ทุกบทบาท | ดูทะเบียนยามูลค่าสูงและสถานะ ว.34 |
 | `GET/POST/PUT/DELETE` | `/high-cost-drugs/*` | `superadmin`, `admin` | จัดการรายการยาและธง ว.34 |
 | `GET` | `/drug-requests` | ทุกบทบาท | รายการคำขอใช้ยาและคิวงานตามบทบาท |
-| `GET/POST/PUT` | `/drug-requests/create`, `/{id}/edit` | `superadmin`, `admin`, `physician` | ยื่น/แก้ไขคำขอใช้ยาและประวัติยาเดิม DUE |
-| `POST` | `/drug-requests/{id}/committee-review` | `superadmin`, `committee` | กรรมการฝ่ายแพทย์/เภสัชกรลงมติตรวจสอบ |
-| `POST` | `/drug-requests/{id}/executive-decision` | `superadmin`, `executive` | ผู้บริหารอนุมัติออนไลน์ |
-| `POST` | `/drug-requests/{id}/dispatch` | `superadmin`, `admin`, `pharmacist` | บันทึกส่งสำเนาจัดซื้อ / รับใบจริงลงนามแล้ว |
+| `GET/POST/PUT` | `/drug-requests/create`, `/{id}/edit` | `superadmin`, `admin`, `physician`, `physician_committee` | ยื่น/แก้ไขคำขอใช้ยาและประวัติยาเดิม DUE |
+| `POST` | `/drug-requests/{id}/committee-review` | `superadmin`, `admin`, `physician_committee`, `pharmacist_committee` | กรรมการฝ่ายแพทย์/เภสัชกรลงมติตรวจสอบ (แพทย์ 1 + เภสัชกร 1) |
+| `POST` | `/drug-requests/{id}/dispatch` | `superadmin`, `admin`, `pharmacist_committee` | บันทึกส่งสำเนาจัดซื้อ / รับใบจริงลงนามแล้ว |
 | `GET` | `/drug-requests/{id}/print?type=original\|copy` | ทุกบทบาท *(เฉพาะคำขอที่ผ่านกรรมการ แพทย์ 1 + เภสัชกร 1 แล้ว)* | พิมพ์ใบจริงผู้บริหาร หรือ สำเนาฝ่ายจัดซื้อ |
 | `GET` | `/drug-requests/export/due-csv` | ทุกบทบาท | ส่งออกรายงาน DUE เป็น CSV (UTF-8 BOM) |

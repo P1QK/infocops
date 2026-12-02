@@ -65,11 +65,9 @@
                             @foreach ([
                                 ['u' => 'superadmin', 'label' => 'Superadmin', 'badge' => 'badge-purple'],
                                 ['u' => 'admin', 'label' => 'Admin', 'badge' => 'badge-teal'],
-                                ['u' => 'physician', 'label' => 'Physician', 'badge' => 'badge-info'],
-                                ['u' => 'committee1', 'label' => 'กรรมการแพทย์', 'badge' => 'badge-warning'],
-                                ['u' => 'committee2', 'label' => 'กรรมการเภสัช', 'badge' => 'badge-warning'],
-                                ['u' => 'executive', 'label' => 'Executive', 'badge' => 'badge-danger'],
-                                ['u' => 'pharmacist', 'label' => 'Pharmacist', 'badge' => 'badge-success'],
+                                ['u' => 'physician', 'label' => 'Physician / Doctor', 'badge' => 'badge-info'],
+                                ['u' => 'committee1', 'label' => 'Physician / Committee', 'badge' => 'badge-warning'],
+                                ['u' => 'committee2', 'label' => 'Pharmacist / Committee', 'badge' => 'badge-success'],
                                 ['u' => 'pharassist', 'label' => 'Phar Assist', 'badge' => 'badge-neutral'],
                             ] as $demo)
                                 <div class="demo-account-row">
@@ -101,30 +99,60 @@
                         <div class="role-item">
                             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
                                 <strong>1. Superadmin</strong>
-                                <span class="badge badge-purple">สิทธิ์สูงสุด</span>
+                                <span class="badge badge-purple">สิทธิ์ทั้งหมด</span>
                             </div>
                             <div style="font-size:13px; color:var(--text-secondary);">
-                                จัดการบัญชีผู้ใช้งาน (User Management) และเข้าถึง/แก้ไขข้อมูลทุกโมดูลในระบบได้ทั้งหมด
+                                เข้าถึงและจัดการข้อมูลได้ทั้งหมด รวมถึงข้อมูลผู้ใช้งานระบบ (User Management)
                             </div>
                         </div>
 
                         <div class="role-item">
                             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
                                 <strong>2. Admin</strong>
-                                <span class="badge badge-teal">CRUD ข้อมูลทั้งหมด</span>
+                                <span class="badge badge-teal">ทั้งหมด ยกเว้น Users</span>
                             </div>
                             <div style="font-size:13px; color:var(--text-secondary);">
-                                เพิ่ม แก้ไข ลบ เอกสารระเบียบกรมบัญชีกลาง, Profile ผู้ป่วยยามูลค่าสูง และแบบฟอร์มดาวน์โหลดได้ทั้งหมด ยกเว้นข้อมูลผู้ใช้
+                                เข้าถึงและจัดการข้อมูลระเบียบ ผู้ป่วย แบบฟอร์ม ทะเบียนยา และคำขอใช้ยาได้ทั้งหมด ยกเว้นข้อมูลผู้ใช้
                             </div>
                         </div>
 
                         <div class="role-item">
                             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
-                                <strong>3. Pharmacist &amp; Phar Assist</strong>
-                                <span class="badge badge-info">ดู / ดาวน์โหลด / พิมพ์</span>
+                                <strong>3. Physician / Doctor</strong>
+                                <span class="badge badge-info">ดูข้อมูล + ขอใช้ยา</span>
                             </div>
                             <div style="font-size:13px; color:var(--text-secondary);">
-                                ค้นหาและเปิดดูข้อมูลทั้งหมด ดูไฟล์ PDF ออนไลน์ ดาวน์โหลดเอกสาร/แบบฟอร์ม ส่งออก CSV และพิมพ์สรุป Profile ได้
+                                เข้าดูข้อมูลทั้งหมด และยื่นคำขออนุมัติใช้ยารักษามะเร็งมูลค่าสูง (DUE) ได้
+                            </div>
+                        </div>
+
+                        <div class="role-item">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                                <strong>4. Physician / Committee</strong>
+                                <span class="badge badge-warning">ดู + ขอ + อนุมัติ (แพทย์)</span>
+                            </div>
+                            <div style="font-size:13px; color:var(--text-secondary);">
+                                เข้าดูข้อมูลได้ ขออนุมัติใช้ยาได้ และลงมติอนุมัติการใช้ยาในฐานะกรรมการฝ่ายแพทย์ได้
+                            </div>
+                        </div>
+
+                        <div class="role-item">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                                <strong>5. Pharmacist / Committee</strong>
+                                <span class="badge badge-success">ดู + อนุมัติ (เภสัชกร)</span>
+                            </div>
+                            <div style="font-size:13px; color:var(--text-secondary);">
+                                เข้าดูข้อมูลทั้งหมด ลงมติอนุมัติการขอใช้ยาในฐานะกรรมการฝ่ายเภสัชกร พิมพ์เอกสาร และบันทึกการส่งต่อได้
+                            </div>
+                        </div>
+
+                        <div class="role-item">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                                <strong>6. Phar Assist</strong>
+                                <span class="badge badge-neutral">ดูข้อมูลทั้งหมดเท่านั้น</span>
+                            </div>
+                            <div style="font-size:13px; color:var(--text-secondary);">
+                                เข้าดูข้อมูล ค้นหา ดูไฟล์ PDF ดาวน์โหลดเอกสาร ส่งออก CSV และพิมพ์เอกสารได้ทั้งหมดเท่านั้น
                             </div>
                         </div>
                     </div>

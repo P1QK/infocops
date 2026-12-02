@@ -33,7 +33,7 @@ class UserController extends Controller
         }
 
         $users = $query
-            ->orderByRaw("CASE role WHEN 'superadmin' THEN 1 WHEN 'admin' THEN 2 WHEN 'executive' THEN 3 WHEN 'committee' THEN 4 WHEN 'physician' THEN 5 WHEN 'pharmacist' THEN 6 WHEN 'phar_assist' THEN 7 ELSE 8 END")
+            ->orderByRaw("CASE role WHEN 'superadmin' THEN 1 WHEN 'admin' THEN 2 WHEN 'physician_committee' THEN 3 WHEN 'pharmacist_committee' THEN 4 WHEN 'physician' THEN 5 WHEN 'phar_assist' THEN 6 ELSE 7 END")
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -75,6 +75,12 @@ class UserController extends Controller
             'password.confirmed' => 'ยืนยันรหัสผ่านไม่ตรงกัน',
         ]);
 
+        $committeeType = match ($validated['role']) {
+            User::ROLE_PHYSICIAN_COMMITTEE => User::COMMITTEE_PHYSICIAN,
+            User::ROLE_PHARMACIST_COMMITTEE => User::COMMITTEE_PHARMACIST,
+            default => null,
+        };
+
         User::create([
             'name' => $validated['name'],
             'username' => $validated['username'],
@@ -83,7 +89,7 @@ class UserController extends Controller
             'position' => $validated['position'] ?? null,
             'license_number' => $validated['license_number'] ?? null,
             'specialty' => $validated['specialty'] ?? null,
-            'committee_type' => $validated['role'] === User::ROLE_COMMITTEE ? ($validated['committee_type'] ?? null) : null,
+            'committee_type' => $committeeType,
             'is_active' => $request->boolean('is_active', true),
             'password' => $validated['password'],
         ]);
@@ -141,6 +147,12 @@ class UserController extends Controller
             }
         }
 
+        $committeeType = match ($validated['role']) {
+            User::ROLE_PHYSICIAN_COMMITTEE => User::COMMITTEE_PHYSICIAN,
+            User::ROLE_PHARMACIST_COMMITTEE => User::COMMITTEE_PHARMACIST,
+            default => null,
+        };
+
         $data = [
             'name' => $validated['name'],
             'username' => $validated['username'],
@@ -149,7 +161,7 @@ class UserController extends Controller
             'position' => $validated['position'] ?? null,
             'license_number' => $validated['license_number'] ?? null,
             'specialty' => $validated['specialty'] ?? null,
-            'committee_type' => $validated['role'] === User::ROLE_COMMITTEE ? ($validated['committee_type'] ?? null) : null,
+            'committee_type' => $committeeType,
             'is_active' => $isActive,
         ];
 

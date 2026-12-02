@@ -50,23 +50,13 @@
         <label class="form-label" for="role">ระดับสิทธิ์การใช้งาน (Role) <span class="req">*</span></label>
         <select id="role" name="role" class="form-control" required>
             @foreach (\App\Models\User::ROLES as $key => $label)
-                <option value="{{ $key }}" @selected(old('role', $user->role ?? \App\Models\User::ROLE_PHARMACIST) === $key)>
+                <option value="{{ $key }}" @selected(old('role', $user->role ?? \App\Models\User::ROLE_PHARMACIST_COMMITTEE) === $key)>
                     {{ $label }} — {{ \App\Models\User::ROLE_DESCRIPTIONS[$key] }}
                 </option>
             @endforeach
         </select>
+        <span class="form-hint">บทบาท Physician / Committee จะถูกกำหนดเป็นกรรมการฝ่ายแพทย์ และ Pharmacist / Committee จะถูกกำหนดเป็นกรรมการฝ่ายเภสัชกรโดยอัตโนมัติ</span>
         @error('role') <span class="form-error">{{ $message }}</span> @enderror
-    </div>
-
-    <div class="form-field col-span-full">
-        <label class="form-label" for="committee_type">ฝ่ายของคณะกรรมการ (ระบุเฉพาะเมื่อ Role เป็น Committee — กติกาอนุมัติ: แพทย์ 1 + เภสัชกร 1)</label>
-        <select id="committee_type" name="committee_type" class="form-control">
-            <option value="">-- ไม่ใช่คณะกรรมการ / ไม่ระบุ --</option>
-            @foreach (\App\Models\User::COMMITTEE_TYPES as $ck => $cl)
-                <option value="{{ $ck }}" @selected(old('committee_type', $user->committee_type ?? '') === $ck)>{{ $cl }}</option>
-            @endforeach
-        </select>
-        @error('committee_type') <span class="form-error">{{ $message }}</span> @enderror
     </div>
 
     <div class="form-field">

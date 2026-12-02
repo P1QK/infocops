@@ -47,15 +47,6 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password123',
             ],
             [
-                'username' => 'pharmacist',
-                'name' => 'ภญ.สมฤดี เภสัชกรคลินิก',
-                'email' => 'pharmacist@infocops.local',
-                'role' => User::ROLE_PHARMACIST,
-                'position' => 'เภสัชกรปฏิบัติการ หน่วยเภสัชมะเร็งฯ',
-                'is_active' => true,
-                'password' => 'password123',
-            ],
-            [
                 'username' => 'pharassist',
                 'name' => 'น.ส.สุภาวดี เจ้าพนักงานเภสัชกรรม',
                 'email' => 'pharassist@infocops.local',
@@ -69,7 +60,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'นพ.ศิริชัย อายุรศาสตร์มะเร็ง',
                 'email' => 'physician@infocops.local',
                 'role' => User::ROLE_PHYSICIAN,
-                'position' => 'อายุรแพทย์มะเร็งวิทยา',
+                'position' => 'อายุรแพทย์มะเร็งวิทยา (Physician / Doctor)',
                 'license_number' => 'ว.34567',
                 'specialty' => 'อายุรแพทย์สาขา Oncology',
                 'is_active' => true,
@@ -79,8 +70,8 @@ class DatabaseSeeder extends Seeder
                 'username' => 'committee1',
                 'name' => 'พญ.กานดา กรรมการมะเร็งวิทยา',
                 'email' => 'committee1@infocops.local',
-                'role' => User::ROLE_COMMITTEE,
-                'position' => 'คณะกรรมการพิจารณายามูลค่าสูง (ฝ่ายแพทย์)',
+                'role' => User::ROLE_PHYSICIAN_COMMITTEE,
+                'position' => 'คณะกรรมการพิจารณายามูลค่าสูง (Physician / Committee)',
                 'license_number' => 'ว.28901',
                 'specialty' => 'อายุรแพทย์สาขา Oncology',
                 'committee_type' => User::COMMITTEE_PHYSICIAN,
@@ -91,8 +82,8 @@ class DatabaseSeeder extends Seeder
                 'username' => 'committee2',
                 'name' => 'ภญ.กนกวรรณ กรรมการเภสัชมะเร็ง',
                 'email' => 'committee2@infocops.local',
-                'role' => User::ROLE_COMMITTEE,
-                'position' => 'คณะกรรมการพิจารณายามูลค่าสูง (ฝ่ายเภสัชกร)',
+                'role' => User::ROLE_PHARMACIST_COMMITTEE,
+                'position' => 'คณะกรรมการพิจารณายามูลค่าสูง (Pharmacist / Committee)',
                 'license_number' => 'ภ.41230',
                 'specialty' => 'เภสัชกรเชี่ยวชาญมะเร็งวิทยาคลินิก',
                 'committee_type' => User::COMMITTEE_PHARMACIST,
@@ -103,22 +94,11 @@ class DatabaseSeeder extends Seeder
                 'username' => 'committee3',
                 'name' => 'นพ.ธนพล กรรมการโลหิตวิทยา',
                 'email' => 'committee3@infocops.local',
-                'role' => User::ROLE_COMMITTEE,
-                'position' => 'คณะกรรมการพิจารณายามูลค่าสูง (ฝ่ายแพทย์)',
+                'role' => User::ROLE_PHYSICIAN_COMMITTEE,
+                'position' => 'คณะกรรมการพิจารณายามูลค่าสูง (Physician / Committee)',
                 'license_number' => 'ว.31120',
                 'specialty' => 'อายุรแพทย์สาขา Hematology',
                 'committee_type' => User::COMMITTEE_PHYSICIAN,
-                'is_active' => true,
-                'password' => 'password123',
-            ],
-            [
-                'username' => 'executive',
-                'name' => 'นพ.ผู้อำนวยการ โรงพยาบาล (Executive)',
-                'email' => 'executive@infocops.local',
-                'role' => User::ROLE_EXECUTIVE,
-                'position' => 'ผู้อำนวยการโรงพยาบาล / ผู้บริหารอนุมัติใช้ยา',
-                'license_number' => 'ว.19876',
-                'specialty' => 'ผู้บริหารโรงพยาบาล',
                 'is_active' => true,
                 'password' => 'password123',
             ],
@@ -789,7 +769,6 @@ class DatabaseSeeder extends Seeder
         $physician = User::where('username', 'physician')->first();
         $c1 = User::where('username', 'committee1')->first(); // กรรมการฝ่ายแพทย์
         $c2 = User::where('username', 'committee2')->first(); // กรรมการฝ่ายเภสัชกร
-        $exec = User::where('username', 'executive')->first();
 
         $pembro = HighCostDrug::where('drug_code', 'W34-ONC-14')->first();
         $osimertinib = HighCostDrug::where('drug_code', 'HC-TAG-2019')->first();
@@ -926,7 +905,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // Case 3: สปสช. (UC) -> ชำระเงินเองทุกกรณี (ผ่านกรรมการ แพทย์ 1 + เภสัชกร 1 + ผู้บริหารอนุมัติออนไลน์แล้ว)
+        // Case 3: สปสช. (UC) -> ชำระเงินเองทุกกรณี (ผ่านกรรมการ แพทย์ 1 + เภสัชกร 1 และบันทึกส่งต่อเรียบร้อยแล้ว)
         $r3 = DrugApprovalRequest::create([
             'request_number' => 'DUE-'.(now()->year + 543).'-0003',
             'requested_by_user_id' => $physician->id,
@@ -956,13 +935,13 @@ class DatabaseSeeder extends Seeder
             'physician_license_no' => $physician->license_number,
             'physician_specialty' => $physician->specialty,
             'requested_date' => now()->subDays(7)->toDateString(),
-            'status' => DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED,
+            'status' => DrugApprovalRequest::STATUS_COMPLETED,
             'required_committee_approvals' => 2,
             'review_round' => 1,
-            'executive_user_id' => $exec?->id,
-            'executive_decision_type' => 'approved_reimbursable',
-            'executive_comment' => 'อนุมัติให้ใช้ยาโดยผู้ป่วยชำระเงินเองตามสิทธิ สปสช.',
-            'executive_decided_at' => now()->subDay(),
+            'sent_to_procurement_at' => now()->subDays(2),
+            'procurement_dispatched_by' => $c2?->id,
+            'wet_signature_completed_at' => now()->subDay(),
+            'wet_signature_recorded_by' => $c2?->id,
         ]);
 
         $r3->dueHistories()->create([

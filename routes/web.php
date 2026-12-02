@@ -16,7 +16,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 });
 
-Route::middleware(['auth', 'role:superadmin,admin,pharmacist,phar_assist,physician,committee,executive'])->group(function () {
+Route::middleware(['auth', 'role:superadmin,admin,physician,physician_committee,pharmacist_committee,phar_assist'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -90,7 +90,7 @@ Route::middleware(['auth', 'role:superadmin,admin,pharmacist,phar_assist,physici
         Route::get('/', [DrugRequestController::class, 'index'])->name('index');
         Route::get('/export/due-csv', [DrugRequestController::class, 'exportDueCsv'])->name('export-due-csv');
 
-        Route::middleware('role:superadmin,admin,physician')->group(function () {
+        Route::middleware('role:superadmin,admin,physician,physician_committee')->group(function () {
             Route::get('/create', [DrugRequestController::class, 'create'])->name('create');
             Route::post('/', [DrugRequestController::class, 'store'])->name('store');
             Route::get('/{drugRequest}/edit', [DrugRequestController::class, 'edit'])->name('edit');
@@ -102,15 +102,11 @@ Route::middleware(['auth', 'role:superadmin,admin,pharmacist,phar_assist,physici
         });
 
         Route::post('/{drugRequest}/committee-review', [DrugRequestController::class, 'submitCommitteeReview'])
-            ->middleware('role:superadmin,committee')
+            ->middleware('role:superadmin,admin,physician_committee,pharmacist_committee')
             ->name('committee-review');
 
-        Route::post('/{drugRequest}/executive-decision', [DrugRequestController::class, 'submitExecutiveDecision'])
-            ->middleware('role:superadmin,executive')
-            ->name('executive-decision');
-
         Route::post('/{drugRequest}/dispatch', [DrugRequestController::class, 'markDispatched'])
-            ->middleware('role:superadmin,admin,pharmacist')
+            ->middleware('role:superadmin,admin,pharmacist_committee')
             ->name('dispatch');
 
         Route::get('/{drugRequest}', [DrugRequestController::class, 'show'])->name('show');

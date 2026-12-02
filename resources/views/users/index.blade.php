@@ -15,24 +15,24 @@
 
     <section class="kpi-grid">
         <div class="kpi-card kpi-indigo">
-            <span class="kpi-label">Superadmin</span>
-            <span class="kpi-value tabular">{{ $roleCounts[\App\Models\User::ROLE_SUPERADMIN] ?? 0 }}</span>
-            <span class="kpi-meta">เข้าถึงข้อมูลผู้ใช้และข้อมูลทั้งหมด</span>
-        </div>
-        <div class="kpi-card">
-            <span class="kpi-label">Admin</span>
-            <span class="kpi-value tabular">{{ $roleCounts[\App\Models\User::ROLE_ADMIN] ?? 0 }}</span>
-            <span class="kpi-meta">CRUD ข้อมูลทั้งหมด ยกเว้นผู้ใช้</span>
+            <span class="kpi-label">Superadmin / Admin</span>
+            <span class="kpi-value tabular">{{ ($roleCounts[\App\Models\User::ROLE_SUPERADMIN] ?? 0) + ($roleCounts[\App\Models\User::ROLE_ADMIN] ?? 0) }}</span>
+            <span class="kpi-meta">Superadmin {{ $roleCounts[\App\Models\User::ROLE_SUPERADMIN] ?? 0 }} &middot; Admin {{ $roleCounts[\App\Models\User::ROLE_ADMIN] ?? 0 }}</span>
         </div>
         <div class="kpi-card kpi-blue">
-            <span class="kpi-label">Pharmacist (เภสัชกร)</span>
-            <span class="kpi-value tabular">{{ $roleCounts[\App\Models\User::ROLE_PHARMACIST] ?? 0 }}</span>
-            <span class="kpi-meta">ดูข้อมูล ดาวน์โหลด และพิมพ์ได้</span>
+            <span class="kpi-label">Physician / Doctor</span>
+            <span class="kpi-value tabular">{{ $roleCounts[\App\Models\User::ROLE_PHYSICIAN] ?? 0 }}</span>
+            <span class="kpi-meta">ดูข้อมูลและขออนุมัติใช้ยาได้</span>
+        </div>
+        <div class="kpi-card kpi-amber">
+            <span class="kpi-label">Physician / Committee</span>
+            <span class="kpi-value tabular">{{ $roleCounts[\App\Models\User::ROLE_PHYSICIAN_COMMITTEE] ?? 0 }}</span>
+            <span class="kpi-meta">ดูข้อมูล ขอใช้ยา และอนุมัติฝ่ายแพทย์</span>
         </div>
         <div class="kpi-card">
-            <span class="kpi-label">Phar Assist (เจ้าพนักงานเภสัชฯ)</span>
-            <span class="kpi-value tabular">{{ $roleCounts[\App\Models\User::ROLE_PHAR_ASSIST] ?? 0 }}</span>
-            <span class="kpi-meta">ดูข้อมูล ดาวน์โหลด และพิมพ์ได้</span>
+            <span class="kpi-label">Pharmacist / Committee &amp; Phar Assist</span>
+            <span class="kpi-value tabular">{{ ($roleCounts[\App\Models\User::ROLE_PHARMACIST_COMMITTEE] ?? 0) + ($roleCounts[\App\Models\User::ROLE_PHAR_ASSIST] ?? 0) }}</span>
+            <span class="kpi-meta">กรรมการเภสัชฯ {{ $roleCounts[\App\Models\User::ROLE_PHARMACIST_COMMITTEE] ?? 0 }} &middot; Phar Assist {{ $roleCounts[\App\Models\User::ROLE_PHAR_ASSIST] ?? 0 }}</span>
         </div>
     </section>
 

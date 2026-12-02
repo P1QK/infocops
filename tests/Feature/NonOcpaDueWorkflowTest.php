@@ -12,8 +12,14 @@ class NonOcpaDueWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeUser(string $role, string $username, ?string $committeeType = null): User
+    private function makeUser(string $role, string $username): User
     {
+        $committeeType = match ($role) {
+            User::ROLE_PHYSICIAN_COMMITTEE => User::COMMITTEE_PHYSICIAN,
+            User::ROLE_PHARMACIST_COMMITTEE => User::COMMITTEE_PHARMACIST,
+            default => null,
+        };
+
         return User::create([
             'name' => 'User '.$username,
             'username' => $username,
@@ -51,19 +57,16 @@ class NonOcpaDueWorkflowTest extends TestCase
         $w34Drug = $this->makeDrug('W34-ONC-14', 'Pembrolizumab', true);
         $nonW34Drug = $this->makeDrug('HC-TAG-2019', 'Osimertinib', false);
 
-        // Eligible civil servant + ว.34 -> ชำระเงินไปเบิกคืน
         $this->assertSame(
             DrugApprovalRequest::PAY_W34_REIMBURSE,
             DrugApprovalRequest::determinePaymentClassification('ข้าราชการ/กรมบัญชีกลาง (นอกระบบ OCPA)', $w34Drug)
         );
 
-        // Eligible civil servant + NOT in ว.34 -> เบิกผ่านระบบจ่ายตรง
         $this->assertSame(
             DrugApprovalRequest::PAY_DIRECT_BILLING,
             DrugApprovalRequest::determinePaymentClassification('ข้าราชการ/กรมบัญชีกลาง (นอกระบบ OCPA)', $nonW34Drug)
         );
 
-        // สปสช. & ประกันสังคม -> ชำระเงินเองทุกกรณี
         $this->assertSame(
             DrugApprovalRequest::PAY_SELF_PAY,
             DrugApprovalRequest::determinePaymentClassification('หลักประกันสุขภาพแห่งชาติ สปสช. (UC)', $w34Drug)
@@ -74,18 +77,17 @@ class NonOcpaDueWorkflowTest extends TestCase
         );
     }
 
-    public function test_requires_one_physician_and_one_pharmacist_before_printing_is_unlocked(): void
+    public function test_requires_one_physician_and_one_pharmacist_committee_before_printing_is_unlocked(): void
     {
         $physician = $this->makeUser(User::ROLE_PHYSICIAN, 'doc1');
-        $comDoc1 = $this->makeUser(User::ROLE_COMMITTEE, 'com_doc1', User::COMMITTEE_PHYSICIAN);
-        $comDoc2 = $this->makeUser(User::ROLE_COMMITTEE, 'com_doc2', User::COMMITTEE_PHYSICIAN);
-        $comPhar = $this->makeUser(User::ROLE_COMMITTEE, 'com_phar', User::COMMITTEE_PHARMACIST);
-        $executive = $this->makeUser(User::ROLE_EXECUTIVE, 'exec1');
-        $pharmacist = $this->makeUser(User::ROLE_PHARMACIST, 'phar1');
+        $comDoc1 = $this->makeUser(User::ROLE_PHYSICIAN_COMMITTEE, 'com_doc1');
+        $comDoc2 = $this->makeUser(User::ROLE_PHYSICIAN_COMMITTEE, 'com_doc2');
+        $comPhar = $this->makeUser(User::ROLE_PHARMACIST_COMMITTEE, 'com_phar');
+        $pharAssist = $this->makeUser(User::ROLE_PHAR_ASSIST, 'assist1');
 
         $drug = $this->makeDrug('W34-ONC-14', 'Pembrolizumab', true);
 
-        // 1. Physician opens create form (with incremental search combobox) and submits request with DUE history
+        // 1. Physician / Doctor opens create form and submits request with DUE history
         $this->actingAs($physician);
         $this->get(route('drug-requests.create'))
             ->assertOk()
@@ -129,11 +131,17 @@ class NonOcpaDueWorkflowTest extends TestCase
         $this->assertSame(DrugApprovalRequest::PAY_W34_REIMBURSE, $req->payment_classification);
         $this->assertSame(DrugApprovalRequest::STATUS_PENDING_COMMITTEE, $req->status);
 
-        // Print is strictly LOCKED (403) before 1 Physician + 1 Pharmacist approve
-        $this->actingAs($pharmacist)->get(route('drug-requests.print', [$req, 'type' => 'original']))->assertForbidden();
-        $this->actingAs($pharmacist)->get(route('drug-requests.print', [$req, 'type' => 'copy']))->assertForbidden();
+        // Role boundaries on drug request actions
+        $this->actingAs($physician)->post(route('drug-requests.committee-review', $req), ['decision' => 'approved'])->assertForbidden();
+        $this->actingAs($pharAssist)->get(route('drug-requests.create'))->assertForbidden();
+        $this->actingAs($pharAssist)->post(route('drug-requests.committee-review', $req), ['decision' => 'approved'])->assertForbidden();
+        $this->actingAs($comPhar)->get(route('drug-requests.create'))->assertForbidden();
 
-        // 2. Committee Physician #1 approves -> still pending_committee (waiting for Pharmacist!)
+        // Print is strictly LOCKED (403) before 1 Physician + 1 Pharmacist approve
+        $this->actingAs($comPhar)->get(route('drug-requests.print', [$req, 'type' => 'original']))->assertForbidden();
+        $this->actingAs($comPhar)->get(route('drug-requests.print', [$req, 'type' => 'copy']))->assertForbidden();
+
+        // 2. Physician / Committee #1 approves -> still pending_committee (waiting for Pharmacist Committee!)
         $this->actingAs($comDoc1)->post(route('drug-requests.committee-review', $req), [
             'is_data_complete' => true,
             'is_cpg_compliant' => true,
@@ -142,7 +150,7 @@ class NonOcpaDueWorkflowTest extends TestCase
         ])->assertRedirect(route('drug-requests.show', $req));
         $this->assertSame(DrugApprovalRequest::STATUS_PENDING_COMMITTEE, $req->fresh()->status);
 
-        // Second Committee Physician CANNOT fulfill the Pharmacist slot!
+        // Second Physician / Committee CANNOT fulfill the Pharmacist slot!
         $this->actingAs($comDoc2)->post(route('drug-requests.committee-review', $req), [
             'is_data_complete' => true,
             'is_cpg_compliant' => true,
@@ -150,9 +158,9 @@ class NonOcpaDueWorkflowTest extends TestCase
             'comment' => 'แพทย์คนที่ 2',
         ])->assertSessionHas('error');
         $this->assertSame(DrugApprovalRequest::STATUS_PENDING_COMMITTEE, $req->fresh()->status);
-        $this->actingAs($pharmacist)->get(route('drug-requests.print', [$req, 'type' => 'original']))->assertForbidden();
+        $this->actingAs($comPhar)->get(route('drug-requests.print', [$req, 'type' => 'original']))->assertForbidden();
 
-        // 3. Committee Pharmacist approves -> now 1 Physician + 1 Pharmacist = committee_approved!
+        // 3. Pharmacist / Committee approves -> now 1 Physician + 1 Pharmacist = committee_approved!
         $this->actingAs($comPhar)->post(route('drug-requests.committee-review', $req), [
             'is_data_complete' => true,
             'is_cpg_compliant' => true,
@@ -162,7 +170,7 @@ class NonOcpaDueWorkflowTest extends TestCase
         $this->assertSame(DrugApprovalRequest::STATUS_COMMITTEE_APPROVED, $req->fresh()->status);
 
         // 4. Printing BOTH Original and Copy for Procurement is now UNLOCKED immediately!
-        $this->actingAs($pharmacist);
+        $this->actingAs($comPhar);
         $this->get(route('drug-requests.print', [$req, 'type' => 'original']))
             ->assertOk()
             ->assertSee('ฉบับจริง (ORIGINAL)')
@@ -173,27 +181,66 @@ class NonOcpaDueWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('สำเนา (COPY) — สำหรับส่งฝ่ายจัดซื้อ');
 
-        // 5. Executive approves online & Pharmacist dispatches procurement + records wet signature
-        $this->actingAs($executive)->post(route('drug-requests.executive-decision', $req), [
-            'executive_decision_type' => 'approved_reimbursable',
-            'executive_comment' => 'อนุมัติใช้ยาตามเกณฑ์',
-        ])->assertRedirect(route('drug-requests.show', $req));
-        $this->assertSame(DrugApprovalRequest::STATUS_EXECUTIVE_APPROVED, $req->fresh()->status);
+        // Phar Assist can view/print/export CSV, but CANNOT dispatch
+        $this->actingAs($pharAssist)->get(route('drug-requests.show', $req))->assertOk();
+        $this->actingAs($pharAssist)->get(route('drug-requests.print', [$req, 'type' => 'copy']))->assertOk();
+        $this->actingAs($pharAssist)->post(route('drug-requests.dispatch', $req), ['action' => 'procurement'])->assertForbidden();
 
-        $this->actingAs($pharmacist)->post(route('drug-requests.dispatch', $req), ['action' => 'procurement']);
-        $this->actingAs($pharmacist)->post(route('drug-requests.dispatch', $req), ['action' => 'wet_signature']);
+        // 5. Pharmacist / Committee dispatches procurement & records director wet signature
+        $this->actingAs($comPhar)->post(route('drug-requests.dispatch', $req), ['action' => 'procurement'])->assertRedirect();
+        $this->actingAs($comPhar)->post(route('drug-requests.dispatch', $req), ['action' => 'wet_signature'])->assertRedirect();
         $this->assertSame(DrugApprovalRequest::STATUS_COMPLETED, $req->fresh()->status);
 
-        $csv = $this->actingAs($pharmacist)->get(route('drug-requests.export-due-csv'));
+        $csv = $this->actingAs($pharAssist)->get(route('drug-requests.export-due-csv'));
         $csv->assertOk();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv->streamedContent());
         $this->assertStringContainsString('Carboplatin + Paclitaxel', $csv->streamedContent());
     }
 
+    public function test_physician_committee_can_both_submit_and_approve_drug_requests(): void
+    {
+        $phyCommittee = $this->makeUser(User::ROLE_PHYSICIAN_COMMITTEE, 'doc_com_req');
+        $pharCommittee = $this->makeUser(User::ROLE_PHARMACIST_COMMITTEE, 'phar_com_rev');
+        $drug = $this->makeDrug('HC-PC-01', 'Osimertinib', false);
+
+        $this->actingAs($phyCommittee)->get(route('drug-requests.create'))->assertOk();
+        $this->actingAs($phyCommittee)->post(route('drug-requests.store'), [
+            'high_cost_drug_id' => $drug->id,
+            'hn' => '69333444',
+            'patient_name' => 'นายแพทย์กรรมการ ทดสอบ',
+            'rights_type' => 'ข้าราชการ/กรมบัญชีกลาง (นอกระบบ OCPA)',
+            'cancer_diagnosis' => 'EGFR+ NSCLC',
+            'requested_months' => 6,
+            'request_type' => 'initial',
+            'physician_name' => $phyCommittee->name,
+            'requested_date' => now()->toDateString(),
+            'due_histories' => [
+                ['line_of_therapy' => 1, 'previous_drug_regimen' => 'Gefitinib'],
+            ],
+        ])->assertRedirect();
+
+        $req = DrugApprovalRequest::where('hn', '69333444')->firstOrFail();
+
+        // Physician / Committee can approve in physician slot, Pharmacist / Committee in pharmacist slot
+        $this->actingAs($phyCommittee)->post(route('drug-requests.committee-review', $req), [
+            'is_data_complete' => true,
+            'is_cpg_compliant' => true,
+            'decision' => 'approved',
+        ])->assertRedirect(route('drug-requests.show', $req));
+
+        $this->actingAs($pharCommittee)->post(route('drug-requests.committee-review', $req), [
+            'is_data_complete' => true,
+            'is_cpg_compliant' => true,
+            'decision' => 'approved',
+        ])->assertRedirect(route('drug-requests.show', $req));
+
+        $this->assertSame(DrugApprovalRequest::STATUS_COMMITTEE_APPROVED, $req->fresh()->status);
+    }
+
     public function test_committee_revision_request_and_physician_resubmission_advances_round(): void
     {
         $physician = $this->makeUser(User::ROLE_PHYSICIAN, 'doc_rev');
-        $committeePhar = $this->makeUser(User::ROLE_COMMITTEE, 'com_rev', User::COMMITTEE_PHARMACIST);
+        $committeePhar = $this->makeUser(User::ROLE_PHARMACIST_COMMITTEE, 'com_rev');
         $drug = $this->makeDrug('HC-REV', 'Palbociclib', false);
 
         $this->actingAs($physician)->post(route('drug-requests.store'), [
@@ -245,9 +292,8 @@ class NonOcpaDueWorkflowTest extends TestCase
     public function test_blank_template_allows_physician_to_request_new_custom_drug_with_hospital_logo_on_print(): void
     {
         $physician = $this->makeUser(User::ROLE_PHYSICIAN, 'doc_new');
-        $comDoc = $this->makeUser(User::ROLE_COMMITTEE, 'com_doc_new', User::COMMITTEE_PHYSICIAN);
-        $comPhar = $this->makeUser(User::ROLE_COMMITTEE, 'com_phar_new', User::COMMITTEE_PHARMACIST);
-        $pharmacist = $this->makeUser(User::ROLE_PHARMACIST, 'phar_new');
+        $comDoc = $this->makeUser(User::ROLE_PHYSICIAN_COMMITTEE, 'com_doc_new');
+        $comPhar = $this->makeUser(User::ROLE_PHARMACIST_COMMITTEE, 'com_phar_new');
 
         $blankTemplate = HighCostDrug::create([
             'drug_code' => 'HC-BLANK-NEW',
@@ -314,7 +360,7 @@ class NonOcpaDueWorkflowTest extends TestCase
             'decision' => 'approved',
         ]);
 
-        $this->actingAs($pharmacist)->get(route('drug-requests.print', [$req, 'type' => 'original']))
+        $this->actingAs($comPhar)->get(route('drug-requests.print', [$req, 'type' => 'original']))
             ->assertOk()
             ->assertSee('Sacituzumab govitecan (Trodelvy®)')
             ->assertSee('Targeted Therapy')

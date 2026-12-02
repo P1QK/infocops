@@ -27,8 +27,7 @@ class DrugApprovalRequest extends Model
     public const STATUSES = [
         self::STATUS_PENDING_COMMITTEE => 'รอคณะกรรมการตรวจสอบ',
         self::STATUS_REVISION_REQUESTED => 'ส่งกลับให้แพทย์แก้ไข',
-        self::STATUS_COMMITTEE_APPROVED => 'ผ่านคณะกรรมการแล้ว (รอผู้บริหาร/พิมพ์เอกสาร)',
-        self::STATUS_EXECUTIVE_APPROVED => 'ผู้บริหารอนุมัติออนไลน์แล้ว',
+        self::STATUS_COMMITTEE_APPROVED => 'ผ่านคณะกรรมการแล้ว (พร้อมพิมพ์เอกสาร)',
         self::STATUS_REJECTED => 'ไม่อนุมัติ',
         self::STATUS_COMPLETED => 'เสร็จสมบูรณ์ (ลงนามลายลักษณ์อักษรแล้ว)',
     ];
