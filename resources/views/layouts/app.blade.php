@@ -9,51 +9,95 @@
 <body>
     <header class="topbar">
         <div class="topbar-inner">
-            <a href="{{ route('dashboard') }}" class="brand">
-                <img src="{{ asset('images/hospital-logo.jpg') }}?v={{ filemtime(public_path('images/hospital-logo.jpg')) }}" alt="ตราโรงพยาบาลสวรรค์ประชารักษ์" class="brand-logo">
-                <div>
-                    <div class="brand-title">InfoCOPS</div>
-                    <div class="brand-sub">ศูนย์ข้อมูลหน่วยเภสัชมะเร็งวิทยาคลินิก &middot; รพ.สวรรค์ประชารักษ์</div>
-                </div>
-            </a>
-
-            <nav class="nav-links" aria-label="เมนูหลัก">
+            <div class="topbar-left">
                 @auth
-                    <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                        หน้าหลัก
-                    </a>
-                    <a href="{{ route('regulations.index') }}" class="nav-link {{ request()->routeIs('regulations.*') ? 'active' : '' }}">
-                        ระเบียบกรมบัญชีกลาง
-                    </a>
-                    <a href="{{ route('patients.index') }}" class="nav-link {{ request()->routeIs('patients.*') ? 'active' : '' }}">
-                        Profile ผู้ป่วยยามูลค่าสูง
-                    </a>
-                    <a href="{{ route('forms.index') }}" class="nav-link {{ request()->routeIs('forms.*') ? 'active' : '' }}">
-                        เอกสารดาวน์โหลด
-                    </a>
-                    <a href="{{ route('drug-requests.index') }}" class="nav-link {{ request()->routeIs('drug-requests.*') || request()->routeIs('high-cost-drugs.*') ? 'active' : '' }}">
-                        ขออนุมัติใช้ยา (DUE)
-                    </a>
-                    @if (auth()->user()->canManageUsers())
-                        <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                            จัดการผู้ใช้งาน
-                        </a>
-                    @endif
-
-                    <div class="user-menu">
-                        <div class="user-chip">
-                            <span class="user-chip-name">{{ auth()->user()->name }}</span>
-                            <span class="user-chip-role">{{ auth()->user()->role_short_label }}</span>
-                        </div>
-                        <form action="{{ route('logout') }}" method="POST" style="margin:0;">
-                            @csrf
-                            <button type="submit" class="btn btn-logout">ออกจากระบบ</button>
-                        </form>
-                    </div>
+                    <button type="button"
+                            id="hamburgerBtn"
+                            class="hamburger-btn"
+                            aria-label="เปิดหรือซ่อนเมนูหลัก"
+                            aria-controls="navDrawer"
+                            aria-expanded="false">
+                        <span class="hamburger-lines" aria-hidden="true">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </button>
                 @endauth
-            </nav>
+
+                <a href="{{ route('dashboard') }}" class="brand">
+                    <img src="{{ asset('images/hospital-logo.jpg') }}?v={{ filemtime(public_path('images/hospital-logo.jpg')) }}" alt="ตราโรงพยาบาลสวรรค์ประชารักษ์" class="brand-logo">
+                    <div>
+                        <div class="brand-title">InfoCOPS</div>
+                        <div class="brand-sub">ศูนย์ข้อมูลหน่วยเภสัชมะเร็งวิทยาคลินิก &middot; รพ.สวรรค์ประชารักษ์</div>
+                    </div>
+                </a>
+            </div>
+
+            @auth
+                <div class="topbar-actions">
+                    <div class="user-chip topbar-user-chip">
+                        <span class="user-chip-name">{{ auth()->user()->name }}</span>
+                        <span class="user-chip-role">{{ auth()->user()->role_short_label }}</span>
+                    </div>
+                </div>
+            @endauth
         </div>
     </header>
+
+    @auth
+        <div id="navBackdrop" class="nav-backdrop" aria-hidden="true"></div>
+        <aside id="navDrawer" class="nav-drawer" aria-label="เมนูหลัก" aria-hidden="true">
+            <div class="nav-drawer-header">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <img src="{{ asset('images/hospital-logo.jpg') }}?v={{ filemtime(public_path('images/hospital-logo.jpg')) }}" alt="ตราโรงพยาบาลสวรรค์ประชารักษ์" class="nav-drawer-logo">
+                    <div style="min-width:0;">
+                        <div style="font-weight:800; font-size:15px; color:#fff; line-height:1.2;">เมนูระบบ InfoCOPS</div>
+                        <div style="font-size:11.5px; color:rgba(255,255,255,0.85);">รพ.สวรรค์ประชารักษ์</div>
+                    </div>
+                </div>
+                <button type="button" id="navDrawerClose" class="nav-drawer-close" aria-label="ปิดเมนู">&times;</button>
+            </div>
+
+            <div class="nav-drawer-user">
+                <div class="nav-drawer-user-name">{{ auth()->user()->name }}</div>
+                <span class="badge {{ auth()->user()->role_badge_class }}" style="margin-top:4px;">{{ auth()->user()->role_label }}</span>
+            </div>
+
+            <nav class="nav-drawer-links" aria-label="รายการเมนู">
+                <a href="{{ route('dashboard') }}" class="drawer-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    หน้าหลัก
+                </a>
+                <a href="{{ route('regulations.index') }}" class="drawer-link {{ request()->routeIs('regulations.*') ? 'active' : '' }}">
+                    ระเบียบกรมบัญชีกลาง
+                </a>
+                <a href="{{ route('patients.index') }}" class="drawer-link {{ request()->routeIs('patients.*') ? 'active' : '' }}">
+                    Profile ผู้ป่วยยามูลค่าสูง
+                </a>
+                <a href="{{ route('forms.index') }}" class="drawer-link {{ request()->routeIs('forms.*') ? 'active' : '' }}">
+                    เอกสารดาวน์โหลด
+                </a>
+                <a href="{{ route('drug-requests.index') }}" class="drawer-link {{ request()->routeIs('drug-requests.*') ? 'active' : '' }}">
+                    ขออนุมัติใช้ยา (DUE)
+                </a>
+                <a href="{{ route('high-cost-drugs.index') }}" class="drawer-link {{ request()->routeIs('high-cost-drugs.*') ? 'active' : '' }}">
+                    ทะเบียนยามูลค่าสูง (ว.34)
+                </a>
+                @if (auth()->user()->canManageUsers())
+                    <a href="{{ route('users.index') }}" class="drawer-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                        จัดการผู้ใช้งาน
+                    </a>
+                @endif
+            </nav>
+
+            <div class="nav-drawer-footer">
+                <form action="{{ route('logout') }}" method="POST" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="btn btn-danger" style="width:100%;">ออกจากระบบ</button>
+                </form>
+            </div>
+        </aside>
+    @endauth
 
     <main class="container">
         @if (session('success'))
@@ -108,6 +152,6 @@
         </div>
     </div>
 
-    <script src="{{ asset('js/infocops.js') }}"></script>
+    <script src="{{ asset('js/infocops.js') }}?v={{ filemtime(public_path('js/infocops.js')) }}"></script>
 </body>
 </html>
