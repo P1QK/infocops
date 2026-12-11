@@ -8,6 +8,7 @@ use App\Models\PatientProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -361,6 +362,42 @@ class InfoCopsFeatureTest extends TestCase
 
             $this->get(route('users.index'))->assertForbidden();
             $this->get(route('users.create'))->assertForbidden();
+        }
+    }
+
+    public function test_all_database_tables_use_info_prefix(): void
+    {
+        $pdo = DB::connection()->getPdo();
+        $tables = $pdo
+            ->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+            ->fetchAll(\PDO::FETCH_COLUMN);
+
+        $this->assertNotEmpty($tables);
+
+        foreach ($tables as $table) {
+            $this->assertStringStartsWith('info_', $table, "Expected table {$table} to have info_ prefix");
+        }
+
+        foreach ([
+            'info_users',
+            'info_cgd_regulations',
+            'info_patient_profiles',
+            'info_patient_medication_logs',
+            'info_downloadable_forms',
+            'info_high_cost_drugs',
+            'info_drug_approval_requests',
+            'info_drug_request_due_histories',
+            'info_drug_request_committee_reviews',
+            'info_migrations',
+            'info_sessions',
+            'info_cache',
+            'info_cache_locks',
+            'info_jobs',
+            'info_job_batches',
+            'info_failed_jobs',
+            'info_password_reset_tokens',
+        ] as $expected) {
+            $this->assertContains($expected, $tables);
         }
     }
 }

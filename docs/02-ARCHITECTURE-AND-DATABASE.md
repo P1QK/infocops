@@ -72,23 +72,32 @@ infocops/
 
 ---
 
-## 3. แผนผังฐานข้อมูล (ER Diagram)
+## 3. แผนผังฐานข้อมูล (ER Diagram — ทุกตารางใช้คำนำหน้า `info_`)
+
+> **Database Table Prefix:** ระบบกำหนด `DB_TABLE_PREFIX=info_` เป็นค่าเริ่มต้นใน `config/database.php` (รองรับทั้ง SQLite, MySQL, MariaDB, PostgreSQL และ SQL Server) เพื่อให้สามารถติดตั้งร่วมฐานข้อมูลกับระบบอื่นของโรงพยาบาลได้โดยชื่อตารางไม่ชนกัน
+>
+> **รายชื่อตารางทั้งหมดในฐานข้อมูล (17 ตาราง):**
+> - **ตารางข้อมูลหลัก (9 ตาราง):** `info_users`, `info_cgd_regulations`, `info_patient_profiles`, `info_patient_medication_logs`, `info_downloadable_forms`, `info_high_cost_drugs`, `info_drug_approval_requests`, `info_drug_request_due_histories`, `info_drug_request_committee_reviews`
+> - **ตารางระบบ Laravel (8 ตาราง):** `info_migrations`, `info_sessions`, `info_cache`, `info_cache_locks`, `info_jobs`, `info_job_batches`, `info_failed_jobs`, `info_password_reset_tokens`
 
 ```mermaid
 erDiagram
-    USERS {
+    INFO_USERS {
         bigint id PK
         string name
         string username UK
         string email UK
         string role
         string position
+        string license_number
+        string specialty
+        string committee_type
         boolean is_active
         string password
         timestamps created_at_updated_at
     }
 
-    CGD_REGULATIONS {
+    INFO_CGD_REGULATIONS {
         bigint id PK
         string document_number
         string clinical_group
@@ -109,7 +118,7 @@ erDiagram
         timestamps created_at_updated_at
     }
 
-    PATIENT_PROFILES {
+    INFO_PATIENT_PROFILES {
         bigint id PK
         string hn
         string cid_last4
@@ -137,7 +146,7 @@ erDiagram
         timestamps created_at_updated_at
     }
 
-    PATIENT_MEDICATION_LOGS {
+    INFO_PATIENT_MEDICATION_LOGS {
         bigint id PK
         bigint patient_profile_id FK
         string cycle_number
@@ -151,7 +160,7 @@ erDiagram
         timestamps created_at_updated_at
     }
 
-    DOWNLOADABLE_FORMS {
+    INFO_DOWNLOADABLE_FORMS {
         bigint id PK
         string form_code
         string title
@@ -169,7 +178,7 @@ erDiagram
         timestamps created_at_updated_at
     }
 
-    PATIENT_PROFILES ||--o{ PATIENT_MEDICATION_LOGS : "has many (cascade delete)"
+    INFO_PATIENT_PROFILES ||--o{ INFO_PATIENT_MEDICATION_LOGS : "has many (cascade delete)"
 ```
 
 ---
@@ -229,11 +238,11 @@ erDiagram
 
 ## 6. ตารางและ Routes ส่วนระบบขออนุมัติใช้ยามูลค่าสูง (Non-OCPA & DUE — v1.1)
 
-### ตารางฐานข้อมูลเพิ่มเติม
-- `high_cost_drugs`: ทะเบียนรายการยามูลค่าสูง (44 รายการตั้งต้น: ว.34 สิ่งที่ส่งมาด้วย 3 จำนวน 38 รายการ + ยานอก ว.34 จำนวน 6 รายการ), ธง `is_w34_listed`, ตัวเลือกขนาดยา, ราคา/เดือน, Checklist ข้อบ่งชี้ JSON
-- `drug_approval_requests`: คำขออนุมัติใช้ยาออนไลน์ (Snapshot สิทธิ/เงื่อนไขชำระเงิน ว.34/จ่ายตรง/ชำระเอง, BW/Ht/BSA, Checklist ข้อบ่งชี้, ต่ออายุ CR/PR/SD/PD, เหตุผล NED A–F, เลข ว. แพทย์, ผลอนุมัติผู้บริหาร และบันทึกการส่งต่อจัดซื้อ/ลงนามจริง)
-- `drug_request_due_histories`: ตารางประวัติการใช้ยาที่ผ่านมา (Line of therapy, สูตรยาเดิม, ระยะเวลา, การตอบสนอง, เหตุผลที่หยุดยา, ADR) เพื่อทำ DUE ทุกคำขอ
-- `drug_request_committee_reviews`: บันทึกมติของคณะกรรมการรายรอบ พร้อม `reviewer_committee_type` (`physician` / `pharmacist`), ผลตรวจความครบถ้วน DUE และ CPG/Protocol
+### ตารางฐานข้อมูลเพิ่มเติม (ใช้คำนำหน้า `info_` ทุกตาราง)
+- `info_high_cost_drugs`: ทะเบียนรายการยามูลค่าสูง (70 รายการตั้งต้น: ว.34 สิ่งที่ส่งมาด้วย 3 จำนวน 38 รายการ + แบบฟอร์ม รพ.สวรรค์ประชารักษ์ 38 ตัวยา + 1 ใบเปล่า `HC-BLANK-NEW`), ธง `is_w34_listed`, ตัวเลือกขนาดยา, ราคา/เดือน, Checklist ข้อบ่งชี้ JSON
+- `info_drug_approval_requests`: คำขออนุมัติใช้ยาออนไลน์ (Snapshot สิทธิ/เงื่อนไขชำระเงิน ว.34/จ่ายตรง/ชำระเอง, BW/Ht/BSA, Checklist ข้อบ่งชี้, ยาใหม่ใบเปล่า, ต่ออายุ CR/PR/SD/PD, เหตุผล NED A–F, เลข ว. แพทย์ และบันทึกการส่งต่อจัดซื้อ/ลงนามจริง)
+- `info_drug_request_due_histories`: ตารางประวัติการใช้ยาที่ผ่านมา (Line of therapy, สูตรยาเดิม, ระยะเวลา, การตอบสนอง, เหตุผลที่หยุดยา, ADR) เพื่อทำ DUE ทุกคำขอ
+- `info_drug_request_committee_reviews`: บันทึกมติของคณะกรรมการรายรอบ พร้อม `reviewer_committee_type` (`physician` / `pharmacist`), ผลตรวจความครบถ้วน DUE และ CPG/Protocol (บังคับห้ามแพทย์ผู้ยื่นคำขออนุมัติคำขอตนเอง)
 
 ### Routes หลักเพิ่มเติม
 | Method | URI | สิทธิ์ | หน้าที่ |

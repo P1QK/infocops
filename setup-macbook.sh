@@ -80,7 +80,7 @@ if [ "$NEED_KEY" -eq 1 ] || ! grep -q '^APP_KEY=base64:' .env; then
     "$PHP_BIN" artisan key:generate --force
 fi
 
-# 4. Ensure database exists (SQLite file or MySQL schema)
+# 4. Ensure database exists (SQLite file or MySQL schema) and upgrade legacy unprefixed SQLite tables to info_
 if grep -q '^DB_CONNECTION=sqlite' .env; then
     mkdir -p database
     if [ ! -f "database/database.sqlite" ]; then
@@ -88,6 +88,22 @@ if grep -q '^DB_CONNECTION=sqlite' .env; then
         touch database/database.sqlite
     else
         echo "[OK] พบฐานข้อมูลเดิม database/database.sqlite (คงข้อมูลเดิมไว้ทั้งหมด)"
+        "$PHP_BIN" -r '
+            $pdo = new PDO("sqlite:database/database.sqlite");
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type=\"table\" AND name NOT LIKE \"sqlite_%\"")->fetchAll(PDO::FETCH_COLUMN);
+            $legacy = array_values(array_filter($tables, fn($t) => ! str_starts_with($t, "info_") && ! in_array("info_".$t, $tables, true)));
+            if (! empty($legacy)) {
+                $pdo->exec("PRAGMA foreign_keys = OFF;");
+                $pdo->beginTransaction();
+                foreach ($legacy as $t) {
+                    $pdo->exec("ALTER TABLE \"$t\" RENAME TO \"info_$t\"");
+                }
+                $pdo->commit();
+                $pdo->exec("PRAGMA foreign_keys = ON;");
+                echo "[OK] อัปเกรดชื่อตารางเดิมเป็นคำนำหน้า info_ เรียบร้อย (" . count($legacy) . " ตาราง)\n";
+            }
+        '
     fi
 elif grep -qE '^DB_CONNECTION=(mysql|mariadb)' .env; then
     echo "[INFO] ตรวจสอบการเชื่อมต่อฐานข้อมูล MySQL ..."

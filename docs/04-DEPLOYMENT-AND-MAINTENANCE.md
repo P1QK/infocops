@@ -43,13 +43,14 @@ APP_URL=http://<hospital-server-ip-or-domain>
 2. แก้ไขไฟล์ `.env`:
    ```env
    DB_CONNECTION=mysql
+   DB_TABLE_PREFIX=info_
    DB_HOST=127.0.0.1
    DB_PORT=8889
    DB_DATABASE=infocops
    DB_USERNAME=root
    DB_PASSWORD=root
    ```
-   *(พอร์ต MySQL มาตรฐานของ MAMP คือ `8889` และเซิร์ฟเวอร์ทั่วไปคือ `3306`)*
+   *(พอร์ต MySQL มาตรฐานของ MAMP คือ `8889` และเซิร์ฟเวอร์ทั่วไปคือ `3306` — ตารางทั้งหมดที่ระบบสร้างจะขึ้นต้นด้วย `info_` อัตโนมัติ เช่น `info_users`, `info_cgd_regulations`, `info_high_cost_drugs`, `info_drug_approval_requests` สามารถใช้ร่วมฐานข้อมูลเดียวกับระบบอื่นของโรงพยาบาลได้ปลอดภัย)*
 3. รันคำสั่งสร้างตารางและข้อมูลเริ่มต้น:
    ```bash
    php artisan config:clear
@@ -79,10 +80,13 @@ APP_URL=http://<hospital-server-ip-or-domain>
 php artisan test
 ```
 
-### สิ่งที่ชุดทดสอบตรวจสอบ (7 Tests / 140 Assertions)
+### สิ่งที่ชุดทดสอบตรวจสอบ (14 Tests / 339 Assertions)
 - การ Redirect ผู้ที่ยังไม่ Login ไปหน้า `/login`
 - การเข้าสู่ระบบด้วย Username และการบล็อกบัญชีที่ถูกระงับ (`is_active = false`)
 - หน้า Dashboard และการค้นหาทั้งระบบ (Global Search)
+- สิทธิ์ RBAC ทั้ง 6 บทบาท (Superadmin, Admin, Physician/Doctor, Physician/Committee, Pharmacist/Committee, Phar Assist) และยืนยันการตัด `executive` ออก
+- เงื่อนไข Non-OCPA (ว.34 / จ่ายตรง / ชำระเอง), กติกาอนุมัติ แพทย์ 1 + เภสัชกร 1, ห้ามแพทย์อนุมัติคำขอของตนเอง, ใบเปล่าสำหรับยาใหม่ และตัวเลือกจำนวนรายการต่อหน้าในทะเบียนยา
+- การยืนยันว่าทุกตารางในฐานข้อมูล (17 ตาราง) ใช้คำนำหน้า `info_` ครบถ้วน
 - สิทธิ์ **Admin:** CRUD ระเบียบ PDF (รวมถึงการปฏิเสธไฟล์ที่ไม่ใช่ PDF และการอนุญาตเลขหนังสือ ว. ซ้ำ), การจัดกลุ่ม `Breast/Hematology/Oncology` พร้อมวันที่ พ.ศ., CRUD ผู้ป่วย + คำนวณ BSA + Cycle Logs, CRUD แบบฟอร์ม + นับยอดดาวน์โหลด และการบล็อกเข้าถึง `/users` (`403`)
 - สิทธิ์ **Superadmin:** เข้าถึงและทำ CRUD หน้า `/users`, เปลี่ยนบทบาทผู้ใช้ และการป้องกันไม่ให้ลบบัญชีตนเอง
 - สิทธิ์ **Pharmacist & Phar Assist:** ดูข้อมูล ดู PDF ดาวน์โหลด พิมพ์ ส่งออก CSV (UTF-8 BOM) ได้ครบ และถูกบล็อกด้วย `403` ในทุก Route ที่มีการเพิ่ม แก้ไข หรือลบข้อมูล

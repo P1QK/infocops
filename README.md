@@ -44,7 +44,7 @@
 
 ### ความต้องการของระบบ
 - PHP `^8.2` (ทดสอบบน PHP 8.4) พร้อมส่วนขยาย `pdo_sqlite` หรือ `pdo_mysql`, `fileinfo`, `mbstring`
-- SQLite (ค่าเริ่มต้น พร้อมใช้งานทันที) หรือ MySQL/MariaDB (เช่น MAMP)
+- SQLite (ค่าเริ่มต้น พร้อมใช้งานทันที) หรือ MySQL/MariaDB (เช่น MAMP) — **ทุกตารางใช้คำนำหน้า `info_`** (`DB_TABLE_PREFIX=info_`) ปลอดภัยเมื่อใช้ร่วมฐานข้อมูลกับระบบอื่นของโรงพยาบาล
 - *ไม่ต้องรัน Vite หรือเชื่อมอินเทอร์เน็ต* เนื่องจาก CSS/JS อยู่ใน `public/css/infocops.css` และ `public/js/infocops.js`
 
 ### คำสั่งติดตั้งและเปิดใช้งาน
