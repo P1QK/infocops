@@ -25,7 +25,7 @@
                     </button>
                 @endauth
 
-                <a href="{{ route('dashboard') }}" class="brand">
+                <a href="{{ route(auth()->check() ? auth()->user()->homeRouteName() : 'dashboard') }}" class="brand">
                     <img src="{{ asset('images/hospital-logo.jpg') }}?v={{ filemtime(public_path('images/hospital-logo.jpg')) }}" alt="ตราโรงพยาบาลสวรรค์ประชารักษ์" class="brand-logo">
                     <div>
                         <div class="brand-title">InfoCOPS</div>
@@ -65,24 +65,28 @@
             </div>
 
             <nav class="nav-drawer-links" aria-label="รายการเมนู">
-                <a href="{{ route('dashboard') }}" class="drawer-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                    หน้าหลัก
-                </a>
-                <a href="{{ route('regulations.index') }}" class="drawer-link {{ request()->routeIs('regulations.*') ? 'active' : '' }}">
-                    ระเบียบกรมบัญชีกลาง
-                </a>
-                <a href="{{ route('patients.index') }}" class="drawer-link {{ request()->routeIs('patients.*') ? 'active' : '' }}">
-                    Profile ผู้ป่วยยามูลค่าสูง
-                </a>
-                <a href="{{ route('forms.index') }}" class="drawer-link {{ request()->routeIs('forms.*') ? 'active' : '' }}">
-                    เอกสารดาวน์โหลด
-                </a>
-                <a href="{{ route('drug-requests.index') }}" class="drawer-link {{ request()->routeIs('drug-requests.*') ? 'active' : '' }}">
+                @if (auth()->user()->canAccessAllMenus())
+                    <a href="{{ route('dashboard') }}" class="drawer-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                        หน้าหลัก
+                    </a>
+                    <a href="{{ route('regulations.index') }}" class="drawer-link {{ request()->routeIs('regulations.*') ? 'active' : '' }}">
+                        ระเบียบกรมบัญชีกลาง
+                    </a>
+                    <a href="{{ route('patients.index') }}" class="drawer-link {{ request()->routeIs('patients.*') ? 'active' : '' }}">
+                        Profile ผู้ป่วยยามูลค่าสูง
+                    </a>
+                    <a href="{{ route('forms.index') }}" class="drawer-link {{ request()->routeIs('forms.*') ? 'active' : '' }}">
+                        เอกสารดาวน์โหลด
+                    </a>
+                @endif
+                <a href="{{ route('drug-requests.index') }}" class="drawer-link {{ request()->routeIs('drug-requests.*') || (! auth()->user()->canAccessAllMenus() && request()->routeIs('high-cost-drugs.*')) ? 'active' : '' }}">
                     ขออนุมัติใช้ยา (DUE)
                 </a>
-                <a href="{{ route('high-cost-drugs.index') }}" class="drawer-link {{ request()->routeIs('high-cost-drugs.*') ? 'active' : '' }}">
-                    ทะเบียนยามูลค่าสูง (ว.34)
-                </a>
+                @if (auth()->user()->canAccessAllMenus())
+                    <a href="{{ route('high-cost-drugs.index') }}" class="drawer-link {{ request()->routeIs('high-cost-drugs.*') ? 'active' : '' }}">
+                        ทะเบียนยามูลค่าสูง (ว.34)
+                    </a>
+                @endif
                 @if (auth()->user()->canManageUsers())
                     <a href="{{ route('users.index') }}" class="drawer-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
                         จัดการผู้ใช้งาน

@@ -14,7 +14,7 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::user()->homeRouteName());
         }
 
         return view('auth.login');
@@ -52,7 +52,7 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'))
+        return redirect()->intended(route($user->homeRouteName()))
             ->with('success', 'เข้าสู่ระบบในสิทธิ์ '.$user->role_short_label.' ('.$user->name.') เรียบร้อยแล้ว');
     }
 

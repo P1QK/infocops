@@ -5,13 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\CgdRegulation;
 use App\Models\DownloadableForm;
 use App\Models\PatientProfile;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (! $request->user()?->canAccessAllMenus()) {
+            return redirect()->route('drug-requests.index');
+        }
         $query = trim((string) $request->input('q', ''));
         $searchResults = null;
 

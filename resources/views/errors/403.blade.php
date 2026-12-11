@@ -18,7 +18,9 @@
                 </div>
             @endauth
             <div class="action-group" style="justify-content:center;">
-                <a href="{{ route('dashboard') }}" class="btn btn-primary">กลับหน้าหลัก</a>
+                <a href="{{ route(auth()->check() ? auth()->user()->homeRouteName() : 'login') }}" class="btn btn-primary">
+                    {{ auth()->check() && ! auth()->user()->canAccessAllMenus() ? 'กลับหน้าขออนุมัติใช้ยา (DUE)' : 'กลับหน้าหลัก' }}
+                </a>
                 <a href="javascript:history.back()" class="btn btn-secondary">ย้อนกลับ</a>
             </div>
         </div>

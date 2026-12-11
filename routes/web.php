@@ -21,53 +21,41 @@ Route::middleware(['auth', 'role:superadmin,admin,physician,physician_committee,
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-    // 1. เอกสารระเบียบกรมบัญชีกลาง (CGD Oncology Regulations - PDF)
-    Route::prefix('regulations')->name('regulations.')->group(function () {
+    // 1. เอกสารระเบียบกรมบัญชีกลาง (CGD Oncology Regulations - PDF) — เฉพาะ Superadmin & Admin
+    Route::prefix('regulations')->name('regulations.')->middleware('role:superadmin,admin')->group(function () {
         Route::get('/', [CgdRegulationController::class, 'index'])->name('index');
-
-        Route::middleware('role:superadmin,admin')->group(function () {
-            Route::get('/create', [CgdRegulationController::class, 'create'])->name('create');
-            Route::post('/', [CgdRegulationController::class, 'store'])->name('store');
-            Route::get('/{regulation}/edit', [CgdRegulationController::class, 'edit'])->name('edit');
-            Route::put('/{regulation}', [CgdRegulationController::class, 'update'])->name('update');
-            Route::delete('/{regulation}', [CgdRegulationController::class, 'destroy'])->name('destroy');
-        });
-
+        Route::get('/create', [CgdRegulationController::class, 'create'])->name('create');
+        Route::post('/', [CgdRegulationController::class, 'store'])->name('store');
+        Route::get('/{regulation}/edit', [CgdRegulationController::class, 'edit'])->name('edit');
+        Route::put('/{regulation}', [CgdRegulationController::class, 'update'])->name('update');
+        Route::delete('/{regulation}', [CgdRegulationController::class, 'destroy'])->name('destroy');
         Route::get('/{regulation}', [CgdRegulationController::class, 'show'])->name('show');
         Route::get('/{regulation}/view-pdf', [CgdRegulationController::class, 'viewPdf'])->name('view-pdf');
         Route::get('/{regulation}/download', [CgdRegulationController::class, 'download'])->name('download');
     });
 
-    // 2. ระบบจัดเก็บ Profile ผู้ป่วยยารักษามะเร็งมูลค่าสูง (Manual Input - ไม่พึ่งพา HosXP)
-    Route::prefix('patients')->name('patients.')->group(function () {
+    // 2. ระบบจัดเก็บ Profile ผู้ป่วยยารักษามะเร็งมูลค่าสูง (Manual Input - ไม่พึ่งพา HosXP) — เฉพาะ Superadmin & Admin
+    Route::prefix('patients')->name('patients.')->middleware('role:superadmin,admin')->group(function () {
         Route::get('/', [PatientProfileController::class, 'index'])->name('index');
         Route::get('/export/csv', [PatientProfileController::class, 'exportCsv'])->name('export-csv');
-
-        Route::middleware('role:superadmin,admin')->group(function () {
-            Route::get('/create', [PatientProfileController::class, 'create'])->name('create');
-            Route::post('/', [PatientProfileController::class, 'store'])->name('store');
-            Route::get('/{patient}/edit', [PatientProfileController::class, 'edit'])->name('edit');
-            Route::put('/{patient}', [PatientProfileController::class, 'update'])->name('update');
-            Route::delete('/{patient}', [PatientProfileController::class, 'destroy'])->name('destroy');
-            Route::post('/{patient}/medications', [PatientProfileController::class, 'storeMedicationLog'])->name('medications.store');
-            Route::delete('/{patient}/medications/{log}', [PatientProfileController::class, 'destroyMedicationLog'])->name('medications.destroy');
-        });
-
+        Route::get('/create', [PatientProfileController::class, 'create'])->name('create');
+        Route::post('/', [PatientProfileController::class, 'store'])->name('store');
+        Route::get('/{patient}/edit', [PatientProfileController::class, 'edit'])->name('edit');
+        Route::put('/{patient}', [PatientProfileController::class, 'update'])->name('update');
+        Route::delete('/{patient}', [PatientProfileController::class, 'destroy'])->name('destroy');
+        Route::post('/{patient}/medications', [PatientProfileController::class, 'storeMedicationLog'])->name('medications.store');
+        Route::delete('/{patient}/medications/{log}', [PatientProfileController::class, 'destroyMedicationLog'])->name('medications.destroy');
         Route::get('/{patient}', [PatientProfileController::class, 'show'])->name('show');
     });
 
-    // 3. ศูนย์เอกสารและแบบฟอร์มสำหรับดาวน์โหลด (สปสช. / OCPA / บัญชี จ(2) / หน่วยเภสัชฯ)
-    Route::prefix('forms')->name('forms.')->group(function () {
+    // 3. ศูนย์เอกสารและแบบฟอร์มสำหรับดาวน์โหลด (สปสช. / OCPA / บัญชี จ(2) / หน่วยเภสัชฯ) — เฉพาะ Superadmin & Admin
+    Route::prefix('forms')->name('forms.')->middleware('role:superadmin,admin')->group(function () {
         Route::get('/', [DownloadableFormController::class, 'index'])->name('index');
-
-        Route::middleware('role:superadmin,admin')->group(function () {
-            Route::get('/create', [DownloadableFormController::class, 'create'])->name('create');
-            Route::post('/', [DownloadableFormController::class, 'store'])->name('store');
-            Route::get('/{form}/edit', [DownloadableFormController::class, 'edit'])->name('edit');
-            Route::put('/{form}', [DownloadableFormController::class, 'update'])->name('update');
-            Route::delete('/{form}', [DownloadableFormController::class, 'destroy'])->name('destroy');
-        });
-
+        Route::get('/create', [DownloadableFormController::class, 'create'])->name('create');
+        Route::post('/', [DownloadableFormController::class, 'store'])->name('store');
+        Route::get('/{form}/edit', [DownloadableFormController::class, 'edit'])->name('edit');
+        Route::put('/{form}', [DownloadableFormController::class, 'update'])->name('update');
+        Route::delete('/{form}', [DownloadableFormController::class, 'destroy'])->name('destroy');
         Route::get('/{form}/view-pdf', [DownloadableFormController::class, 'viewPdf'])->name('view-pdf');
         Route::get('/{form}/download', [DownloadableFormController::class, 'download'])->name('download');
     });

@@ -45,10 +45,10 @@ class User extends Authenticatable
     public const ROLE_DESCRIPTIONS = [
         self::ROLE_SUPERADMIN => 'เข้าถึงและจัดการข้อมูลได้ทั้งหมด รวมถึงข้อมูลผู้ใช้งานระบบ',
         self::ROLE_ADMIN => 'เข้าถึงและจัดการข้อมูลได้ทั้งหมด ยกเว้นข้อมูลผู้ใช้งานระบบ',
-        self::ROLE_PHYSICIAN => 'เข้าดูข้อมูลได้ทั้งหมด และยื่นคำขออนุมัติใช้ยารักษามะเร็งมูลค่าสูง (DUE) ได้',
-        self::ROLE_PHYSICIAN_COMMITTEE => 'เข้าดูข้อมูลได้ทั้งหมด ยื่นคำขออนุมัติใช้ยาได้ และลงมติอนุมัติการใช้ยา (ฝ่ายแพทย์) ได้',
-        self::ROLE_PHARMACIST_COMMITTEE => 'เข้าดูข้อมูลได้ทั้งหมด ลงมติอนุมัติการขอใช้ยา (ฝ่ายเภสัชกร) และบันทึกการส่งต่อเอกสารได้',
-        self::ROLE_PHAR_ASSIST => 'เข้าดูข้อมูล ค้นหา ดาวน์โหลด และพิมพ์เอกสารได้ทั้งหมดเท่านั้น (Read-only)',
+        self::ROLE_PHYSICIAN => 'เข้าถึงเมนูขออนุมัติใช้ยา (DUE) เท่านั้น และยื่นคำขออนุมัติใช้ยารักษามะเร็งมูลค่าสูงได้',
+        self::ROLE_PHYSICIAN_COMMITTEE => 'เข้าถึงเมนูขออนุมัติใช้ยา (DUE) เท่านั้น ยื่นคำขอและลงมติอนุมัติ (ฝ่ายแพทย์) ได้',
+        self::ROLE_PHARMACIST_COMMITTEE => 'เข้าถึงเมนูขออนุมัติใช้ยา (DUE) เท่านั้น ลงมติอนุมัติ (ฝ่ายเภสัชกร) และส่งต่อเอกสารได้',
+        self::ROLE_PHAR_ASSIST => 'เข้าถึงเมนูขออนุมัติใช้ยา (DUE) เท่านั้น สำหรับดู ค้นหา ส่งออก และพิมพ์เอกสาร (Read-only)',
     ];
 
     public const COMMITTEE_PHYSICIAN = 'physician';
@@ -111,6 +111,16 @@ class User extends Authenticatable
     public function canManageData(): bool
     {
         return in_array($this->role, [self::ROLE_SUPERADMIN, self::ROLE_ADMIN], true);
+    }
+
+    public function canAccessAllMenus(): bool
+    {
+        return $this->canManageData();
+    }
+
+    public function homeRouteName(): string
+    {
+        return $this->canAccessAllMenus() ? 'dashboard' : 'drug-requests.index';
     }
 
     public function canSubmitDrugRequest(): bool

@@ -43,8 +43,17 @@ class InfoCopsFeatureTest extends TestCase
         $this->post(route('login.submit'), [
             'login' => 'phar_login',
             'password' => 'password123',
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('drug-requests.index'));
         $this->assertAuthenticatedAs($active);
+
+        $this->post(route('logout'));
+
+        $admin = $this->makeUser(User::ROLE_ADMIN, ['username' => 'admin_login']);
+        $this->post(route('login.submit'), [
+            'login' => 'admin_login',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_dashboard_renders_and_supports_global_search(): void
@@ -273,7 +282,7 @@ class InfoCopsFeatureTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $created->id]);
     }
 
-    public function test_pharmacist_and_phar_assist_can_only_view_download_and_print(): void
+    public function test_non_admin_users_can_only_access_due_menu_and_routes(): void
     {
         Storage::fake('public');
         $regPath = Storage::disk('public')->putFile('regulations', UploadedFile::fake()->create('reg.pdf', 60, 'application/pdf'));
@@ -319,34 +328,34 @@ class InfoCopsFeatureTest extends TestCase
             $staff = $this->makeUser($role);
             $this->actingAs($staff);
 
-            // Allowed: view, PDF preview, download, CSV export, print-ready detail pages
-            $this->get(route('dashboard'))->assertOk()->assertDontSee('จัดการผู้ใช้งาน');
-            $this->get(route('regulations.index'))->assertOk()->assertDontSee('+ เพิ่มเอกสารระเบียบ (PDF)');
-            $this->get(route('regulations.show', $regulation))->assertOk()->assertSee('พิมพ์สรุป');
-            $this->get(route('regulations.view-pdf', $regulation))->assertOk();
-            $this->get(route('regulations.download', $regulation))->assertOk();
+            // Dashboard redirects straight to DUE module
+            $this->get(route('dashboard'))->assertRedirect(route('drug-requests.index'));
 
-            $this->get(route('patients.index'))->assertOk()->assertDontSee('+ ลงทะเบียนผู้ป่วยใหม่');
-            $this->get(route('patients.show', $patient))
+            // Allowed: DUE menu + High-cost drug list (read-only), with ONLY DUE item in top-left hamburger drawer
+            $this->get(route('drug-requests.index'))
                 ->assertOk()
-                ->assertSee('พิมพ์สรุป Profile')
-                ->assertDontSee('เพิ่มประวัติการรับยารอบนี้');
+                ->assertSee('id="hamburgerBtn"', false)
+                ->assertSee('ขออนุมัติใช้ยา (DUE)')
+                ->assertDontSee('ระเบียบกรมบัญชีกลาง')
+                ->assertDontSee('Profile ผู้ป่วยยามูลค่าสูง')
+                ->assertDontSee('เอกสารดาวน์โหลด')
+                ->assertDontSee('จัดการผู้ใช้งาน');
+            $this->get(route('high-cost-drugs.index'))->assertOk();
 
-            $csv = $this->get(route('patients.export-csv'));
-            $csv->assertOk();
-            $this->assertStringStartsWith("\xEF\xBB\xBF", $csv->streamedContent());
-
-            $this->get(route('forms.index'))->assertOk()->assertDontSee('+ อัปโหลดแบบฟอร์มใหม่');
-            $this->get(route('forms.view-pdf', $form))->assertOk();
-            $this->get(route('forms.download', $form))->assertOk();
-
-            // Forbidden: ALL write/edit/delete & user management routes
+            // Forbidden: ALL non-DUE modules (both read & write) and user management
+            $this->get(route('regulations.index'))->assertForbidden();
+            $this->get(route('regulations.show', $regulation))->assertForbidden();
+            $this->get(route('regulations.view-pdf', $regulation))->assertForbidden();
+            $this->get(route('regulations.download', $regulation))->assertForbidden();
             $this->get(route('regulations.create'))->assertForbidden();
             $this->post(route('regulations.store'), [])->assertForbidden();
             $this->get(route('regulations.edit', $regulation))->assertForbidden();
             $this->put(route('regulations.update', $regulation), [])->assertForbidden();
             $this->delete(route('regulations.destroy', $regulation))->assertForbidden();
 
+            $this->get(route('patients.index'))->assertForbidden();
+            $this->get(route('patients.show', $patient))->assertForbidden();
+            $this->get(route('patients.export-csv'))->assertForbidden();
             $this->get(route('patients.create'))->assertForbidden();
             $this->post(route('patients.store'), [])->assertForbidden();
             $this->get(route('patients.edit', $patient))->assertForbidden();
@@ -354,6 +363,9 @@ class InfoCopsFeatureTest extends TestCase
             $this->delete(route('patients.destroy', $patient))->assertForbidden();
             $this->post(route('patients.medications.store', $patient), [])->assertForbidden();
 
+            $this->get(route('forms.index'))->assertForbidden();
+            $this->get(route('forms.view-pdf', $form))->assertForbidden();
+            $this->get(route('forms.download', $form))->assertForbidden();
             $this->get(route('forms.create'))->assertForbidden();
             $this->post(route('forms.store'), [])->assertForbidden();
             $this->get(route('forms.edit', $form))->assertForbidden();
